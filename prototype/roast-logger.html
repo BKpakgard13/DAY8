@@ -1,0 +1,557 @@
+<title>In-House Roast Logger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600&display=swap">
+
+<style>
+:root{
+  --ground:#F1F2EF; --panel:#FFFFFF; --panel-2:#E9EBE6;
+  --ink:#1B1F1D; --muted:#6B726D; --line:#D9DDD5;
+  --ember:#D4541F; --steel:#3D7B96; --brass:#A6850F; --ref:#9AA29C;
+  --dry:#3D7B96; --mail:#A6850F; --dev:#B03C24;
+  --good:#2F7A4E; --crit:#B03C24;
+  --shadow:0 1px 2px rgba(27,31,29,.07), 0 8px 24px rgba(27,31,29,.05);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#0F1211; --panel:#171B1A; --panel-2:#1F2423;
+    --ink:#E8ECE7; --muted:#89918B; --line:#2A302E;
+    --ember:#F0713A; --steel:#5FA6C4; --brass:#D6AE2A; --ref:#7B837D;
+    --dry:#5FA6C4; --mail:#D6AE2A; --dev:#E05A38;
+    --good:#4FA972; --crit:#E05A38;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.3);
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0F1211; --panel:#171B1A; --panel-2:#1F2423;
+  --ink:#E8ECE7; --muted:#89918B; --line:#2A302E;
+  --ember:#F0713A; --steel:#5FA6C4; --brass:#D6AE2A; --ref:#7B837D;
+  --dry:#5FA6C4; --mail:#D6AE2A; --dev:#E05A38;
+  --good:#4FA972; --crit:#E05A38;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.3);
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--ground); color:var(--ink);
+  font-family:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:14px; line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+.mono{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:"Archivo",system-ui,sans-serif;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ember);outline-offset:2px;border-radius:4px}
+
+.label{
+  font-family:"IBM Plex Mono",monospace; font-size:10px; font-weight:500;
+  letter-spacing:.11em; text-transform:uppercase; color:var(--muted);
+}
+
+/* ---------- shell ---------- */
+.app{display:flex;flex-direction:column;min-height:100vh;gap:14px;padding:14px}
+.topbar{
+  display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  padding:12px 16px;box-shadow:var(--shadow);
+}
+.brand{display:flex;align-items:baseline;gap:10px;margin-right:auto}
+.brand h1{font-size:16px;font-weight:700;letter-spacing:-.01em}
+.brand .tag{font-size:10px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);font-family:"IBM Plex Mono",monospace}
+.field{display:flex;flex-direction:column;gap:3px}
+select,input[type=number]{
+  font:inherit;background:var(--panel-2);color:var(--ink);
+  border:1px solid var(--line);border-radius:6px;padding:5px 8px;
+}
+.pill{
+  display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 9px;border-radius:999px;
+  background:var(--panel-2);border:1px solid var(--line);
+  font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;
+}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.pill[data-state="running"] .dot{background:var(--ember);animation:pulse 1.6s infinite}
+.pill[data-state="done"] .dot{background:var(--good)}
+@keyframes pulse{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.pill .dot{animation:none}}
+.clock{font-family:"IBM Plex Mono",monospace;font-size:26px;font-weight:600;letter-spacing:-.02em}
+
+/* ---------- main grid ---------- */
+.grid{display:grid;grid-template-columns:186px minmax(0,1fr) 236px;gap:14px;flex:1;align-items:start}
+@media (max-width:1080px){.grid{grid-template-columns:1fr}}
+.col{display:flex;flex-direction:column;gap:12px}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  padding:14px;box-shadow:var(--shadow);
+}
+
+/* ---------- instrument readouts ---------- */
+.readout{display:flex;flex-direction:column;gap:2px}
+.readout .val{font-family:"IBM Plex Mono",monospace;font-weight:600;letter-spacing:-.02em;line-height:1.05}
+.readout .unit{font-size:12px;font-weight:500;color:var(--muted);margin-left:3px}
+.r-bt .val{font-size:44px;color:var(--ember)}
+.r-ror .val{font-size:30px;color:var(--brass)}
+.r-et .val{font-size:22px;color:var(--steel)}
+.r-small .val{font-size:20px}
+.stack{display:flex;flex-direction:column;gap:14px}
+.hair{height:1px;background:var(--line);border:0;margin:0}
+
+/* ---------- chart ---------- */
+.chartwrap{position:relative;width:100%;height:min(58vh,520px);min-height:300px}
+canvas{width:100%;height:100%;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);font-family:"IBM Plex Mono",monospace}
+.swatch{width:14px;height:3px;border-radius:2px}
+
+/* ---------- modulation ---------- */
+.mod{margin-top:14px}
+.modbar{display:flex;height:26px;border-radius:5px;overflow:hidden;background:var(--panel-2);border:1px solid var(--line)}
+.seg{display:flex;align-items:center;justify-content:center;min-width:0;transition:flex-grow .3s ease}
+.seg span{font-family:"IBM Plex Mono",monospace;font-size:10px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;padding:0 4px}
+.modkeys{display:flex;gap:16px;margin-top:8px;flex-wrap:wrap}
+.modkey{display:flex;flex-direction:column;gap:1px}
+.modkey b{font-family:"IBM Plex Mono",monospace;font-size:14px;font-weight:600}
+
+/* ---------- controls ---------- */
+.btn{
+  width:100%;padding:9px 12px;border-radius:7px;cursor:pointer;text-align:left;
+  background:var(--panel-2);border:1px solid var(--line);
+  font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.05em;text-transform:uppercase;
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  transition:border-color .15s,background .15s;
+}
+.btn:hover:not(:disabled){border-color:var(--ember)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.primary{background:var(--ember);border-color:var(--ember);color:#fff;justify-content:center;font-weight:600}
+.btn.stop{background:var(--crit);border-color:var(--crit);color:#fff;justify-content:center;font-weight:600}
+.btn .at{color:var(--muted);font-size:11px}
+.btn.marked{border-color:var(--ember)}
+.btn.marked .at{color:var(--ember)}
+.btns{display:flex;flex-direction:column;gap:7px}
+input[type=range]{width:100%;accent-color:var(--ember)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.check{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);cursor:pointer}
+
+/* ---------- summary ---------- */
+.summary{display:none;flex-direction:column;gap:10px}
+.summary.on{display:flex}
+.sumgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.sumgrid div{display:flex;flex-direction:column;gap:1px}
+.sumgrid b{font-family:"IBM Plex Mono",monospace;font-size:15px;font-weight:600}
+.note{font-size:12px;color:var(--muted);line-height:1.45}
+footer{color:var(--muted);font-size:12px;padding:2px 4px 8px}
+footer code{font-family:"IBM Plex Mono",monospace;background:var(--panel-2);padding:1px 5px;border-radius:4px}
+</style>
+
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <h1>In-House Roast Logger</h1>
+      <span class="tag">prototype · simulated feed</span>
+    </div>
+
+    <div class="field">
+      <span class="label">โปรไฟล์</span>
+      <select id="profile">
+        <option value="filter">House Filter — Ethiopia Guji · 12.0 kg</option>
+        <option value="espresso">Espresso Base — Brazil Cerrado · 12.0 kg</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <span class="label">เครื่อง</span>
+      <select id="machine"><option>Drum #1 · 15 kg</option><option>Drum #2 · 5 kg</option></select>
+    </div>
+
+    <div class="pill" id="status" data-state="idle"><span class="dot"></span><span id="statusText">พร้อมคั่ว</span></div>
+
+    <div class="field" style="align-items:flex-end">
+      <span class="label">เวลาแบตช์</span>
+      <span class="clock" id="clock">00:00</span>
+    </div>
+  </header>
+
+  <div class="grid">
+
+    <!-- instrument column -->
+    <div class="col">
+      <div class="card stack">
+        <div class="readout r-bt">
+          <span class="label">Bean temp</span>
+          <span class="val" id="vBT">—<span class="unit">°C</span></span>
+        </div>
+        <hr class="hair">
+        <div class="readout r-ror">
+          <span class="label">Rate of rise</span>
+          <span class="val" id="vROR">—<span class="unit">°C/min</span></span>
+        </div>
+        <hr class="hair">
+        <div class="readout r-et">
+          <span class="label">Env temp</span>
+          <span class="val" id="vET">—<span class="unit">°C</span></span>
+        </div>
+      </div>
+
+      <div class="card stack">
+        <div class="readout r-small">
+          <span class="label">ห่างจาก reference</span>
+          <span class="val" id="vDelta">—<span class="unit">°C</span></span>
+        </div>
+        <hr class="hair">
+        <div class="readout r-small">
+          <span class="label">เฟสปัจจุบัน</span>
+          <span class="val" id="vPhase" style="font-size:15px">—</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- chart column -->
+    <div class="col">
+      <div class="card">
+        <div class="chartwrap"><canvas id="chart"></canvas></div>
+        <div class="legend">
+          <span><i class="swatch" style="background:var(--ember)"></i>Bean temp</span>
+          <span><i class="swatch" style="background:var(--steel)"></i>Env temp</span>
+          <span><i class="swatch" style="background:var(--brass)"></i>RoR (แกนขวา)</span>
+          <span><i class="swatch" style="background:var(--ref)"></i>Reference curve</span>
+        </div>
+
+        <div class="mod">
+          <span class="label">Modulation — เฟสการคั่ว</span>
+          <div class="modbar" id="modbar" style="margin-top:6px">
+            <div class="seg" id="segDry"  style="flex-grow:0;background:var(--dry)"><span></span></div>
+            <div class="seg" id="segMail" style="flex-grow:0;background:var(--mail)"><span></span></div>
+            <div class="seg" id="segDev"  style="flex-grow:0;background:var(--dev)"><span></span></div>
+          </div>
+          <div class="modkeys">
+            <div class="modkey"><span class="label" style="color:var(--dry)">Drying</span><b id="kDry">–</b></div>
+            <div class="modkey"><span class="label" style="color:var(--mail)">Maillard</span><b id="kMail">–</b></div>
+            <div class="modkey"><span class="label" style="color:var(--dev)">Development</span><b id="kDev">–</b></div>
+            <div class="modkey"><span class="label">DTR</span><b id="kDtr">–</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- control column -->
+    <div class="col">
+      <div class="card stack">
+        <button class="btn primary" id="btnStart">เริ่มคั่ว · Charge</button>
+        <div class="btns">
+          <button class="btn" id="evDry"  disabled>Dry end<span class="at">–</span></button>
+          <button class="btn" id="evFC"   disabled>First crack<span class="at">–</span></button>
+          <button class="btn" id="evNote" disabled>ใส่โน้ต<span class="at">–</span></button>
+        </div>
+        <button class="btn stop" id="btnStop" disabled>Drop · จบแบตช์</button>
+      </div>
+
+      <div class="card stack">
+        <div>
+          <div class="row"><span class="label">แก๊ส</span><span class="mono" id="gasVal">70%</span></div>
+          <input type="range" id="gas" min="0" max="100" value="70" style="margin-top:6px">
+        </div>
+        <hr class="hair">
+        <div class="field">
+          <span class="label">วิธีคำนวณ RoR</span>
+          <select id="rorMode">
+            <option value="30">Recommended · 30s</option>
+            <option value="15">Sensitive · 15s</option>
+            <option value="60">Noise smoothing · 60s</option>
+          </select>
+        </div>
+        <div class="field">
+          <span class="label">ความเร็วจำลอง</span>
+          <select id="speed"><option value="8">8×</option><option value="4">4×</option><option value="16" selected>16×</option><option value="32">32×</option><option value="1">1× (เรียลไทม์)</option></select>
+        </div>
+        <label class="check"><input type="checkbox" id="auto" checked>ตรวจจับ event อัตโนมัติ</label>
+      </div>
+
+      <div class="card summary" id="summary">
+        <span class="label">สรุปแบตช์</span>
+        <div class="sumgrid">
+          <div><span class="label">เวลารวม</span><b id="sTotal">–</b></div>
+          <div><span class="label">อุณหภูมิ drop</span><b id="sDrop">–</b></div>
+          <div><span class="label">RoR สูงสุด</span><b id="sMaxRor">–</b></div>
+          <div><span class="label">DTR</span><b id="sDtr">–</b></div>
+        </div>
+        <hr class="hair">
+        <div class="field">
+          <span class="label">น้ำหนักหลังคั่ว (kg)</span>
+          <input type="number" id="outW" step="0.01" placeholder="เช่น 10.15">
+        </div>
+        <div class="row"><span class="label">Weight loss</span><b class="mono" id="sLoss">–</b></div>
+        <button class="btn" id="btnSaveRef" style="justify-content:center">บันทึกเป็น reference curve</button>
+        <button class="btn" id="btnReset" style="justify-content:center">แบตช์ใหม่</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    ข้อมูลอุณหภูมิมาจากโมเดลความร้อนจำลอง — ในระบบจริงชั้นนี้จะถูกแทนด้วยฟีดจาก thermocouple / Modbus
+    ผ่าน WebSocket ที่ <code>1&nbsp;Hz</code> โดยส่วน UI ทั้งหมดไม่ต้องแก้
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* ---------------- โมเดลจำลองเครื่องคั่ว ----------------
+   bean:  dT/dt = (ET - T) * k          (การถ่ายเทความร้อนเข้าเมล็ด)
+   ET:    dE/dt = (target - E) * 0.02   (target มาจากระดับแก๊ส)
+   probe: ค่าที่อ่านได้ = bean + ความร้อนตกค้างของ probe ที่สลายตัวแบบ exponential
+   -> ได้ทั้ง turning point และ RoR ที่มีพฤติกรรมเหมือนของจริง                */
+const K_BEAN = 0.0030, ET_DIP = 172, PROBE_HEAT = 175, PROBE_TAU = 22;
+const etTarget = g => 165 + g * 1.05;
+
+function simulate(seconds, gas){
+  let et = ET_DIP, bean = 22, out = [];
+  for (let t = 0; t <= seconds; t++){
+    const bt = bean + PROBE_HEAT * Math.exp(-t / PROBE_TAU);
+    out.push(bt);
+    et   += (etTarget(gas) - et) * 0.02;
+    bean += (et - bean) * K_BEAN;
+  }
+  return out;
+}
+
+/* reference curve: แบตช์มาตรฐานที่แก๊ส 70% */
+let reference = simulate(645, 73);
+try { const s = localStorage.getItem("rl_reference"); if (s) reference = JSON.parse(s); } catch(e){}
+
+/* ---------------- state ---------------- */
+const S = {
+  phase:"idle", t:0, bean:22, et:ET_DIP, gas:70,
+  bt:[], etArr:[], ror:[], rorS:0, ev:{}, timer:null, note:0
+};
+const $ = id => document.getElementById(id);
+const mmss = s => String(Math.floor(s/60)).padStart(2,"0") + ":" + String(Math.round(s%60)).padStart(2,"0");
+
+/* ---------------- loop ---------------- */
+function start(){
+  S.phase="running"; S.t=0; S.bean=22; S.et=ET_DIP;
+  S.bt=[]; S.etArr=[]; S.ror=[]; S.rorS=0; S.ev={charge:0}; S.note=0;
+  $("summary").classList.remove("on");
+  ["evDry","evFC","evNote"].forEach(id => { $(id).disabled=false; $(id).classList.remove("marked"); $(id).querySelector(".at").textContent="–"; });
+  $("btnStart").disabled=true; $("btnStop").disabled=false;
+  setStatus("running","กำลังคั่ว");
+  schedule();
+  step();
+}
+function schedule(){
+  clearInterval(S.timer);
+  S.timer = setInterval(step, 1000 / Number($("speed").value));
+}
+function step(){
+  const bt = S.bean + PROBE_HEAT * Math.exp(-S.t / PROBE_TAU) + (Math.random() - .5) * .4;
+  S.bt.push(bt); S.etArr.push(S.et);
+
+  const w = Number($("rorMode").value), i = S.bt.length - 1;
+  let raw = 0;
+  if (i >= w)      raw = (S.bt[i] - S.bt[i-w]) / w * 60;
+  else if (i >= 4) raw = (S.bt[i] - S.bt[0]) / i * 60;
+  const alpha = w === 15 ? .5 : w === 30 ? .25 : .12;
+  S.rorS += (raw - S.rorS) * alpha;
+  S.ror.push(S.rorS);
+
+  /* auto-mark ได้เฉพาะหลังผ่าน turning point แล้ว — ก่อนหน้านั้นค่าที่อ่านได้
+     คือความร้อนตกค้างของ probe ไม่ใช่อุณหภูมิเมล็ดจริง */
+  if ($("auto").checked && S.t > 120 && S.rorS > 0){
+    if (S.ev.dry === undefined && bt >= 150) mark("dry");
+    if (S.ev.fc  === undefined && bt >= 196) mark("fc");
+  }
+
+  S.et   += (etTarget(S.gas) - S.et) * 0.02;
+  S.bean += (S.et - S.bean) * K_BEAN;
+  S.t++;
+  render();
+}
+function mark(kind){
+  if (S.phase !== "running" || S.ev[kind] !== undefined) return;
+  const idx = Math.max(0, S.bt.length - 1);
+  S.ev[kind] = idx;
+  const btn = kind === "dry" ? $("evDry") : $("evFC");
+  btn.classList.add("marked");
+  btn.querySelector(".at").textContent = mmss(idx) + " · " + Math.round(S.bt[idx] ?? 0) + "°";
+}
+function stop(){
+  clearInterval(S.timer);
+  S.phase = "done"; S.ev.drop = S.t - 1;
+  $("btnStop").disabled = true;
+  ["evDry","evFC","evNote"].forEach(id => $(id).disabled = true);
+  setStatus("done","จบแบตช์");
+  showSummary();
+  render();
+}
+function setStatus(state, text){ $("status").dataset.state = state; $("statusText").textContent = text; }
+
+/* ---------------- render ---------------- */
+function render(){
+  const i = S.bt.length - 1;
+  const bt = S.bt[i] ?? 0, et = S.etArr[i] ?? 0, ror = S.ror[i] ?? 0;
+  $("clock").textContent = mmss(Math.max(0, S.t - 1));
+  $("vBT").innerHTML  = (i < 0 ? "—" : bt.toFixed(1))  + '<span class="unit">°C</span>';
+  $("vROR").innerHTML = (i < 0 ? "—" : ror.toFixed(1)) + '<span class="unit">°C/min</span>';
+  $("vET").innerHTML  = (i < 0 ? "—" : et.toFixed(0))  + '<span class="unit">°C</span>';
+
+  const refAt = reference[Math.max(0, S.t - 1)];
+  if (i >= 0 && refAt !== undefined){
+    const d = bt - refAt;
+    $("vDelta").innerHTML = (d >= 0 ? "+" : "") + d.toFixed(1) + '<span class="unit">°C</span>';
+    $("vDelta").style.color = Math.abs(d) > 5 ? "var(--crit)" : "var(--good)";
+  } else { $("vDelta").innerHTML = '—<span class="unit">°C</span>'; $("vDelta").style.color = ""; }
+
+  const cur = S.ev.drop !== undefined ? "จบแล้ว" : S.ev.fc !== undefined ? "Development"
+            : S.ev.dry !== undefined ? "Maillard" : S.ev.charge !== undefined ? "Drying" : "—";
+  $("vPhase").textContent = cur;
+
+  updateMod();
+  draw();
+}
+function updateMod(){
+  const end = S.ev.drop !== undefined ? S.ev.drop : S.t;
+  const dry  = S.ev.dry !== undefined ? S.ev.dry : (S.ev.charge !== undefined ? end : 0);
+  const mail = S.ev.fc  !== undefined ? S.ev.fc - dry : (S.ev.dry !== undefined ? end - dry : 0);
+  const dev  = S.ev.fc  !== undefined ? end - S.ev.fc : 0;
+  const tot  = Math.max(1, dry + mail + dev);
+  const set = (seg, key, v) => {
+    $(seg).style.flexGrow = v;
+    const pct = Math.round(v / tot * 100);
+    $(seg).querySelector("span").textContent = v > 0 && pct >= 8 ? pct + "%" : "";
+    $(key).textContent = v > 0 ? mmss(v) + "  " + pct + "%" : "–";
+  };
+  set("segDry","kDry",dry); set("segMail","kMail",mail); set("segDev","kDev",dev);
+  $("kDtr").textContent = dev > 0 ? (dev / tot * 100).toFixed(1) + "%" : "–";
+}
+
+/* ---------------- canvas chart ---------------- */
+const cv = $("chart"), ctx = cv.getContext("2d");
+const PAD = {l:42, r:44, t:14, b:26};
+const TMAX = 260, RMAX = 40;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+function draw(){
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,W,H);
+
+  const pw = W - PAD.l - PAD.r, ph = H - PAD.t - PAD.b;
+  const span = Math.max(720, Math.ceil((S.t + 60) / 60) * 60);
+  const X = t => PAD.l + t / span * pw;
+  const Y = v => PAD.t + ph - v / TMAX * ph;
+  const YR = v => PAD.t + ph - v / RMAX * ph;
+
+  const line = css("--line"), muted = css("--muted");
+  ctx.font = '10px "IBM Plex Mono", monospace';
+
+  /* grid */
+  ctx.strokeStyle = line; ctx.lineWidth = 1; ctx.fillStyle = muted;
+  for (let v = 0; v <= TMAX; v += 40){
+    ctx.beginPath(); ctx.moveTo(PAD.l, Y(v) + .5); ctx.lineTo(PAD.l + pw, Y(v) + .5); ctx.stroke();
+    ctx.textAlign = "right"; ctx.fillText(v, PAD.l - 7, Y(v) + 3);
+  }
+  for (let v = 0; v <= RMAX; v += 10){ ctx.textAlign = "left"; ctx.fillText(v, PAD.l + pw + 7, YR(v) + 3); }
+  for (let t = 0; t <= span; t += 60){
+    ctx.beginPath(); ctx.moveTo(X(t) + .5, PAD.t); ctx.lineTo(X(t) + .5, PAD.t + ph); ctx.stroke();
+    ctx.textAlign = "center"; ctx.fillText(t / 60, X(t), PAD.t + ph + 15);
+  }
+
+  ctx.save();
+  ctx.beginPath(); ctx.rect(PAD.l, PAD.t, pw, ph); ctx.clip();
+
+  const plot = (arr, color, width, mapY, from = 0) => {
+    if (arr.length - from < 2) return;
+    ctx.strokeStyle = color; ctx.lineWidth = width;
+    ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.beginPath();
+    for (let t = from; t < arr.length; t++){
+      const y = mapY(arr[t]);
+      t > from ? ctx.lineTo(X(t), y) : ctx.moveTo(X(t), y);
+    }
+    ctx.stroke();
+  };
+
+  plot(reference, css("--ref"), 1.5, Y);
+  plot(S.etArr,   css("--steel"), 1.5, Y);
+  plot(S.ror,     css("--brass"), 1.5, YR, 20);
+  plot(S.bt,      css("--ember"), 2.5, Y);
+
+  ctx.restore();
+
+  /* event markers */
+  const marks = [["dry","DRY",css("--dry")],["fc","FC",css("--mail")],["drop","DROP",css("--dev")]];
+  for (const [k, lbl, c] of marks){
+    if (S.ev[k] === undefined) continue;
+    const x = X(S.ev[k]);
+    ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.setLineDash([3,3]);
+    ctx.beginPath(); ctx.moveTo(x + .5, PAD.t); ctx.lineTo(x + .5, PAD.t + ph); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = c; ctx.textAlign = "left";
+    ctx.fillText(lbl, x + 4, PAD.t + 10);
+  }
+
+  /* endpoint */
+  if (S.bt.length){
+    const t = S.bt.length - 1;
+    ctx.fillStyle = css("--ember");
+    ctx.beginPath(); ctx.arc(X(t), Y(S.bt[t]), 3.5, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+/* ---------------- summary ---------------- */
+function showSummary(){
+  const end = S.ev.drop;
+  $("sTotal").textContent  = mmss(end);
+  $("sDrop").textContent   = (S.bt[end] ?? 0).toFixed(1) + "°C";
+  $("sMaxRor").textContent = Math.max(...S.ror).toFixed(1) + "°C/min";
+  const dev = S.ev.fc !== undefined ? end - S.ev.fc : 0;
+  $("sDtr").textContent = end ? (dev / end * 100).toFixed(1) + "%" : "–";
+  $("summary").classList.add("on");
+}
+function greenWeight(){ return 12.0; }
+$("outW").addEventListener("input", e => {
+  const out = parseFloat(e.target.value), inW = greenWeight();
+  $("sLoss").textContent = (out > 0 && out < inW) ? ((inW - out) / inW * 100).toFixed(2) + "%" : "–";
+});
+
+/* ---------------- wiring ---------------- */
+$("btnStart").addEventListener("click", start);
+$("btnStop").addEventListener("click", stop);
+$("evDry").addEventListener("click", () => mark("dry"));
+$("evFC").addEventListener("click", () => mark("fc"));
+$("evNote").addEventListener("click", () => {
+  if (S.phase !== "running") return;
+  S.note++;
+  $("evNote").querySelector(".at").textContent = mmss(S.t) + " · " + S.note + " โน้ต";
+  $("evNote").classList.add("marked");
+});
+$("gas").addEventListener("input", e => { S.gas = Number(e.target.value); $("gasVal").textContent = S.gas + "%"; });
+$("speed").addEventListener("change", () => { if (S.phase === "running") schedule(); });
+$("rorMode").addEventListener("change", () => {
+  /* คำนวณ RoR ทั้งเส้นใหม่ตามหน้าต่างที่เลือก — เหมือนที่ RI ทำเวลาเปลี่ยน preference */
+  const w = Number($("rorMode").value), alpha = w === 15 ? .5 : w === 30 ? .25 : .12;
+  let s = 0; S.ror = S.bt.map((_, i) => {
+    let raw = 0;
+    if (i >= w)      raw = (S.bt[i] - S.bt[i-w]) / w * 60;
+    else if (i >= 4) raw = (S.bt[i] - S.bt[0]) / i * 60;
+    s += (raw - s) * alpha; return s;
+  });
+  S.rorS = s; render();
+});
+$("btnSaveRef").addEventListener("click", e => {
+  reference = S.bt.slice(0, S.ev.drop + 1);
+  try { localStorage.setItem("rl_reference", JSON.stringify(reference)); } catch(err){}
+  e.target.textContent = "บันทึกแล้ว ✓";
+  draw();
+});
+$("btnReset").addEventListener("click", () => {
+  S.phase = "idle"; S.t = 0; S.bt = []; S.etArr = []; S.ror = []; S.ev = {};
+  $("btnStart").disabled = false; $("summary").classList.remove("on");
+  $("outW").value = ""; $("sLoss").textContent = "–";
+  $("btnSaveRef").textContent = "บันทึกเป็น reference curve";
+  setStatus("idle","พร้อมคั่ว");
+  render();
+});
+window.addEventListener("resize", draw);
+render();
+</script>
