@@ -153,14 +153,20 @@ footer code{font-family:"IBM Plex Mono",monospace;background:var(--panel-2);padd
     <div class="field">
       <span class="label">โปรไฟล์</span>
       <select id="profile">
-        <option value="filter">House Filter — Ethiopia Guji · 12.0 kg</option>
-        <option value="espresso">Espresso Base — Brazil Cerrado · 12.0 kg</option>
+        <option value="filter" data-kg="3.00">House Filter — Ethiopia Guji</option>
+        <option value="espresso" data-kg="3.00">Espresso Base — Brazil Cerrado</option>
+        <option value="sample" data-kg="1.50">Sample Roast — ครึ่งแบตช์</option>
       </select>
     </div>
 
     <div class="field">
       <span class="label">เครื่อง</span>
-      <select id="machine"><option>Drum #1 · 15 kg</option><option>Drum #2 · 5 kg</option></select>
+      <select id="machine"><option>Joper 3 kg · LPG (เช่าใช้)</option></select>
+    </div>
+
+    <div class="field">
+      <span class="label">น้ำหนักสาร (kg)</span>
+      <input type="number" id="greenW" value="3.00" min="0.2" max="3.20" step="0.05" style="width:88px">
     </div>
 
     <div class="pill" id="status" data-state="idle"><span class="dot"></span><span id="statusText">พร้อมคั่ว</span></div>
@@ -275,6 +281,7 @@ footer code{font-family:"IBM Plex Mono",monospace;background:var(--panel-2);padd
           <div><span class="label">DTR</span><b id="sDtr">–</b></div>
         </div>
         <hr class="hair">
+        <div class="row"><span class="label">น้ำหนักสาร</span><b class="mono" id="sIn">–</b></div>
         <div class="field">
           <span class="label">น้ำหนักหลังคั่ว (kg)</span>
           <input type="number" id="outW" step="0.01" placeholder="เช่น 10.15">
@@ -506,15 +513,20 @@ function showSummary(){
   $("sMaxRor").textContent = Math.max(...S.ror).toFixed(1) + "°C/min";
   const dev = S.ev.fc !== undefined ? end - S.ev.fc : 0;
   $("sDtr").textContent = end ? (dev / end * 100).toFixed(1) + "%" : "–";
+  $("sIn").textContent = greenWeight().toFixed(2) + " kg";
   $("summary").classList.add("on");
 }
-function greenWeight(){ return 12.0; }
+function greenWeight(){ return parseFloat($("greenW").value) || 0; }
 $("outW").addEventListener("input", e => {
   const out = parseFloat(e.target.value), inW = greenWeight();
   $("sLoss").textContent = (out > 0 && out < inW) ? ((inW - out) / inW * 100).toFixed(2) + "%" : "–";
 });
 
 /* ---------------- wiring ---------------- */
+$("profile").addEventListener("change", e => {
+  const kg = e.target.selectedOptions[0].dataset.kg;
+  if (kg && S.phase !== "running") $("greenW").value = kg;
+});
 $("btnStart").addEventListener("click", start);
 $("btnStop").addEventListener("click", stop);
 $("evDry").addEventListener("click", () => mark("dry"));
