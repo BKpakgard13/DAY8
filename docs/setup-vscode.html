@@ -226,7 +226,8 @@ footer{margin-top:34px;color:var(--muted);font-size:13.5px;line-height:1.7}
         <li>พิมพ์ <code>Claude Code</code></li>
         <li>ตัวแรกที่ขึ้น ผู้พัฒนาเป็น <b>Anthropic</b> — กด <b>Install</b></li>
       </ol>
-      <p>เสร็จแล้วจะเห็นไอคอนรูปประกายไฟ (Spark) เพิ่มมาที่แถบซ้ายสุด</p>
+      <p><b>เช็คว่าสำเร็จ:</b> แถบไอคอนซ้ายสุดจะมี <b>ไอคอนรูปประกายไฟ (Spark)</b> เพิ่มเข้ามา
+         ถ้ายังไม่เห็น แปลว่ายังไม่ได้ติดตั้ง</p>
       <div class="note warn">
         VS Code ต้องเป็นเวอร์ชัน 1.94 ขึ้นไป · ถ้าติดตั้งแล้วไม่เห็นไอคอน ให้ปิดเปิด VS Code ใหม่
       </div>
@@ -240,6 +241,11 @@ footer{margin-top:34px;color:var(--muted);font-size:13.5px;line-height:1.7}
       <input type="checkbox" class="tick" aria-label="ทำข้อ 3 เสร็จแล้ว">
     </div>
     <div class="body">
+      <div class="note warn">
+        <b>ข้อนี้จะทำไม่ได้ถ้ายังไม่ได้ลง Git ในข้อ 1</b> — อาการคือพิมพ์ <code>Git: Clone</code>
+        แล้วไม่มีให้เลือก เจอแต่รายการที่ขึ้นต้นว่า <b>GitLens</b> ซึ่งเป็นคนละตัวกัน
+        ถ้าเจอแบบนั้น กลับไปทำข้อ 1 ให้จบ แล้ว <b>ปิด VS Code เปิดใหม่</b> ก่อน
+      </div>
       <p>ทำในหน้าจอ VS Code ได้เลย ไม่ต้องพิมพ์คำสั่ง</p>
       <ol>
         <li>กด <kbd class="only only-win">Ctrl</kbd><kbd class="only only-mac">⌘</kbd>
@@ -253,6 +259,9 @@ footer{margin-top:34px;color:var(--muted);font-size:13.5px;line-height:1.7}
             <code class="only only-win">Documents</code><code class="only only-mac">Documents</code>
             แล้วกด Select</li>
         <li>พอเสร็จจะถามว่าจะเปิดเลยไหม กด <b>Open</b></li>
+        <li>ถ้ามีหน้าต่างถามว่า <b>“Do you trust the authors of the files in this folder?”</b>
+            ให้กด <b>Yes, I trust the authors</b> — ถ้ากดไม่เชื่อถือ VS Code จะเข้าโหมดจำกัด
+            (Restricted Mode) แล้ว Claude จะทำงานไม่ได้เต็มที่</li>
       </ol>
 
       <p><b>แล้วสลับไป branch ที่เราทำงานกันอยู่</b> — มุมล่างซ้ายของ VS Code จะมีชื่อ
@@ -418,7 +427,12 @@ footer{margin-top:34px;color:var(--muted);font-size:13.5px;line-height:1.7}
   <h3>เวลาติดปัญหา</h3>
   <dl>
     <dt>ไม่เห็นไอคอน Claude</dt><dd>ปิดเปิด VS Code ใหม่</dd>
-    <dt>Git: Clone ไม่ขึ้น</dt><dd>ยังไม่ได้ลง Git — กลับไปข้อ 1 แล้วปิดเปิด VS Code</dd>
+    <dt>Git: Clone ไม่ขึ้น</dt>
+    <dd>พิมพ์แล้วเจอแต่ <b>GitLens: …</b> = ยังไม่ได้ลง Git (GitLens เป็นคนละตัว ใช้แทนกันไม่ได้)
+        กลับไปข้อ 1 ให้จบ แล้วปิด VS Code เปิดใหม่</dd>
+    <dt>Restricted Mode</dt>
+    <dd>แถบล่างซ้ายขึ้นคำนี้ = VS Code ยังไม่เชื่อถือโฟลเดอร์ กดที่คำนั้นแล้วเลือก
+        <b>Trust</b> เพื่อให้ทำงานได้เต็มที่</dd>
     <dt class="only only-win">py ไม่รู้จัก</dt>
     <dd class="only only-win">ตอนลง Python ไม่ได้ติ๊ก “Add python.exe to PATH” — ลงใหม่แล้วติ๊กให้ถูก</dd>
     <dt>Phidget เปิดไม่ได้</dt><dd>Cropster RI ยังเปิดอยู่ — ปิดก่อน เพราะจองอุปกรณ์ได้ทีละโปรแกรม</dd>
