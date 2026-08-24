@@ -1,0 +1,83 @@
+# โปรเจกต์: ระบบคั่วกาแฟ in-house (แทน Cropster)
+
+## เป้าหมาย
+สร้างระบบบันทึกการคั่ว + จัดการสต็อกกาแฟสารของเราเอง เพื่อเลิกใช้ Cropster
+โดยไม่เสียข้อมูลและโปรไฟล์ที่สะสมมา 272 แบตช์
+
+## หน้างานจริง
+- เครื่อง **Joper 3 kg** ระบบแก๊ส **LPG ปรับด้วยมือ** · **เช่าเครื่องคั่ว** ไม่ได้มีเอง
+- ต่อ **Phidget ผ่าน USB เข้า Mac** ← จุดนี้สำคัญ: Phidget มี API เปิด (`Phidget22`)
+  เราจึงอ่าน probe ตัวเดียวกับที่ Cropster อ่านได้เลย ไม่ต้อง reverse engineer
+- โหลดสารจริง **~2.5 kg ต่อแบตช์** (ต้องเลือกได้ ไม่ผูกกับขนาดเครื่อง)
+- คั่วรวดเดียว 6–7 แบตช์ต่อรอบ ห่างกันแบตช์ละ ~24 นาที
+- คนคั่วคนเดียว · single origin ล้วน ยังไม่มีเบลนด์
+
+## ⚠️ กฎที่ห้ามพลาด
+
+1. **repo นี้เป็น public** — `data/` และ `*.csv` ถูก `.gitignore` ไว้เพราะมีชื่อซัพพลายเออร์
+   ราคาต้นทุน และมูลค่าสต็อก **ห้าม commit ข้อมูลธุรกิจ ห้ามใส่ชื่อฟาร์ม ชื่อคน หรืออีเมล
+   ลงในไฟล์ที่ขึ้น git** (รวมถึงใน prototype และเอกสาร) ถ้าจะเก็บข้อมูลจริงถาวร
+   ต้องย้ายไป repo private ก่อน
+2. **เอกสารและ UI เขียนภาษาไทย** โค้ดกับ commit message เป็นอังกฤษ
+3. **อย่าลอกหน้าตาหรือแบรนด์ Cropster** ฟีเจอร์ทับกันได้ แต่ทำเป็นระบบของเราเอง
+
+## สถานะปัจจุบัน
+
+```
+docs/    cropster-ri-analysis.md      ภาพรวม Cropster + ความเป็นไปได้ + สถาปัตยกรรม
+         discovery-checklist.md       สิ่งที่ต้องขอจากทีม (ยังค้างอยู่หลายข้อ)
+         data-model-green-lots.md     schema สต็อกกาแฟสาร (จาก lots export)
+         data-model-roast-batches.md  schema การคั่ว + ข้อค้นพบจากข้อมูลจริง
+         ri-preferences-spec.md       Preferences ทั้ง 11 หน้า + ตัดสินใจทำ/ไม่ทำ
+tools/   parse-cropster-pdf.py        Cropster full-export PDF -> CSV + JSON (ทดสอบผ่าน 24/24 แถว)
+         phidget-scan.py              สแกน Phidget บน Mac หา channel BT/ET  ** ยังไม่ได้รัน **
+prototype/roast-logger.html           หน้าจอคั่วทำงานได้ ใช้ข้อมูลจำลอง
+data/    (gitignore) ไฟล์จาก Cropster + ผลแปลง
+```
+
+## ข้อค้นพบสำคัญจากข้อมูลจริง (อย่าลืมเวลาออกแบบ)
+
+1. **charge temperature คือตัวแปรที่คุมความสม่ำเสมอ และตอนนี้ไม่มีใครเฝ้า**
+   6 แบตช์ติดกันโปรไฟล์เดียวกัน charge เหวี่ยง 16.3°C → duration ต่างกัน 1:37, DTR เหวี่ยง 5 จุด
+   วัดได้ว่า charge เย็นลง 1°C = คั่วนานขึ้น 3.18 วินาที
+2. **weight loss ที่บันทึกอยู่ใช้ไม่ได้** — ทุกแบตช์ −20% เป๊ะทั้ง dark และ light
+   = กรอกเลขกลม ไม่ได้ชั่งจริง → ต้นทุนต่อกิโลคั่วผิด ระบบเราต้องบังคับชั่งจริง
+3. **timezone เพี้ยน 7 ชม.** เว็บโชว์ UTC / PDF โชว์เวลาไทย → เก็บ UTC แสดง Asia/Bangkok เสมอ
+4. **แก๊สเป็น event ไม่ใช่เส้นต่อเนื่อง** · airflow ตั้งครั้งเดียวตอน charge
+5. **ต้องมี offset ต่อ probe** (Cropster มี) ไม่งั้นเทียบตัวเลขกับข้อมูลเก่าไม่ได้
+
+## คำสั่งที่ใช้บ่อย
+
+```bash
+# แปลง full-export PDF ของ Cropster เป็น CSV + JSON
+python3 -m pip install pdfplumber
+python3 tools/parse-cropster-pdf.py data/cropster-export/*.pdf -o data/roast-profiles
+
+# หา Phidget ที่ต่ออยู่ (รันบน Mac ที่ต่อเครื่องคั่ว ปิด Cropster RI ก่อน)
+python3 -m pip install Phidget22
+python3 tools/phidget-scan.py
+
+# เปิด prototype — ไฟล์เดียว ไม่ต้อง build
+open prototype/roast-logger.html
+```
+
+## โมเดลจำลองใน prototype
+ค่าคงที่ fit กับแบตช์อ้างอิงจริง (คลาด 0.96°C) — `K_BEAN=0.00268` `PROBE_TAU=39`
+`ET_DIP=200` `BEAN0=28` และ charge temp มีผลผ่าน `DRUM_GAIN` + ค่าชดเชยที่ ET target
+ถ้าแก้ค่าพวกนี้ ต้องเช็คกลับกับตารางในท้าย `docs/data-model-roast-batches.md`
+
+## ขั้นถัดไป (ตามลำดับ)
+1. รัน `tools/phidget-scan.py` → รู้ว่า channel ไหนคือ BT / ET
+2. เขียน **phidget bridge** — อ่าน ~8 Hz ลดเหลือ 1 Hz ส่งเข้า UI ผ่าน WebSocket
+   ต้องแยก process จาก UI และเขียน log ลงไฟล์ทุกวินาที (UI ค้าง ข้อมูลต้องไม่หาย)
+3. เสียบ bridge แทนข้อมูลจำลองใน prototype
+4. เก็บลง SQLite ในเครื่อง (offline-first) + หน้าประวัติแบตช์
+5. Import ประวัติเก่าจาก Cropster ด้วย `parse-cropster-pdf.py`
+6. สต็อกกาแฟสาร + ตัดสต็อกอัตโนมัติ + รายงานต้นทุน
+
+## ยังค้างจากทีม
+- ผล `phidget-scan.py`
+- full export อีก 5–10 แบตช์ (คนละโปรไฟล์ยิ่งดี)
+- วันที่จะยกเลิก Cropster = deadline ของงาน migration
+- ค่า offset ที่ตั้งไว้ใน RI ตอนนี้ (ไม่มีอันนี้ เทียบข้อมูลเก่าไม่ได้)
+- ไฟล์สต็อกที่จดอยู่ตอนนี้ (Excel / Sheets)
