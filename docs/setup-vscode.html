@@ -51,7 +51,9 @@ h1{font-size:clamp(26px,4.4vw,36px);font-weight:700;margin:8px 0 10px}
   text-transform:uppercase;color:var(--muted);margin-right:4px}
 .osbtn{padding:7px 15px;border-radius:999px;border:1px solid var(--line);background:var(--panel);
   color:var(--ink);cursor:pointer;font-size:13.5px;font-weight:500;transition:border-color .15s,background .15s}
-.osbtn[aria-pressed="true"]{background:var(--ink);color:var(--ground);border-color:var(--ink)}
+.osbtn[aria-pressed="true"]{background:var(--ember);color:#fff;border-color:var(--ember)}
+.osbar.hint{box-shadow:0 0 0 3px color-mix(in srgb,var(--ember) 18%,transparent);border-radius:12px;
+  padding-left:12px;padding-right:12px}
 .prog{margin-left:auto;font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted)}
 
 /* steps */
@@ -76,6 +78,10 @@ kbd{display:inline-block;padding:1.5px 7px;border-radius:5px;background:var(--pa
   border:1px solid var(--line);border-bottom-width:2px;font-size:12.5px;white-space:nowrap}
 code:not(pre code){background:var(--panel-2);padding:1.5px 6px;border-radius:5px;font-size:13px}
 
+.where{display:flex;align-items:center;gap:7px;margin:14px 0 -4px;
+  font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.07em;
+  text-transform:uppercase;color:var(--ember);font-weight:600}
+.where::before{content:"↓";font-size:13px}
 .cmd{position:relative;margin:12px 0}
 .cmd pre{margin:0;background:var(--code);border:1px solid var(--line);border-radius:9px;
   padding:13px 46px 13px 14px;overflow-x:auto;font-size:13px;line-height:1.6}
@@ -141,6 +147,28 @@ footer{margin-top:34px;color:var(--muted);font-size:13.5px;line-height:1.7}
   ไม่ต้องเล่าเรื่องใหม่ (อยู่ในข้อ 5)
 </div>
 
+<div class="card accent" style="margin-top:16px">
+  <h3>อ่านตรงนี้ก่อน 30 วินาที</h3>
+  <p><b>1. กดเลือกเครื่องให้ถูกก่อน</b> — ปุ่ม <b>Windows</b> / <b>Mac</b> ด้านบน
+     เนื้อหาจะเปลี่ยนตามที่เลือก ถ้าเลือกผิดจะเจอคำสั่งของอีกเครื่องแล้วงงทันที</p>
+
+  <p style="margin-top:14px"><b>2. กล่องสีเข้มคือ "คำสั่ง"</b> ทุกกล่องจะมีป้ายสีส้มอยู่ข้างบน
+     บอกว่า <b>ต้องเอาไปวางที่ไหน</b> เช่นนี้</p>
+
+  <p class="where">ตัวอย่าง — ป้ายแบบนี้จะบอกที่วางเสมอ</p>
+  <div class="cmd"><pre>ยังไม่ต้องทำอะไรกับกล่องนี้</pre><button>คัดลอก</button></div>
+
+  <p style="margin-top:14px"><b>3. วิธีวาง</b> — กดปุ่ม <b>คัดลอก</b> ที่มุมขวาของกล่อง
+     แล้วไปที่ที่ป้ายบอก คลิกในช่องนั้นหนึ่งครั้ง แล้วกด
+     <kbd class="only only-win">Ctrl</kbd><kbd class="only only-mac">⌘</kbd> <kbd>V</kbd>
+     จากนั้นกด <kbd>Enter</kbd></p>
+
+  <div class="note">
+    <b>ถ้าไม่อยากยุ่งกับคำสั่งเลย</b> — ข้อ 1 ถึง 5 ทำได้โดยไม่ต้องพิมพ์คำสั่งสักตัว
+    (มีแค่ข้อ 6 ที่ต้องใช้ และตอนนั้นจะมีที่ให้วางชัดเจนแล้ว)
+  </div>
+</div>
+
 <ol class="steps" id="steps">
 
   <li class="step" data-id="git">
@@ -153,16 +181,30 @@ footer{margin-top:34px;color:var(--muted);font-size:13.5px;line-height:1.7}
       <p>Git คือตัวที่ดึงโปรเจกต์จาก GitHub ลงเครื่อง และส่งงานกลับขึ้นไป ต้องมีก่อนทุกอย่าง</p>
 
       <div class="only only-win">
-        <p>โหลดจาก <code>git-scm.com/downloads/win</code> แล้วกด Next ไปเรื่อย ๆ
-           <b>ไม่ต้องแก้ตัวเลือกอะไรเลย</b> ค่าเริ่มต้นถูกหมด</p>
+        <p><b>ข้อนี้ไม่มีคำสั่งให้ก๊อปวางเลย</b> เป็นการโหลดโปรแกรมมาติดตั้งตามปกติ</p>
+        <ol>
+          <li>เปิดเบราว์เซอร์ ไปที่ <code>git-scm.com/downloads/win</code></li>
+          <li>กดดาวน์โหลดตัว <b>64-bit Git for Windows Setup</b></li>
+          <li>เปิดไฟล์ที่โหลดมา แล้ว <b>กด Next ไปเรื่อย ๆ จนจบ</b> —
+              ไม่ต้องแก้ตัวเลือกอะไรเลย ค่าเริ่มต้นถูกหมด</li>
+          <li>กด Finish แล้ว <b>ปิด VS Code เปิดใหม่</b> เพื่อให้มันเห็น Git</li>
+        </ol>
         <div class="note win">
           Git for Windows ยังทำให้ Claude สั่งงานคำสั่งต่าง ๆ ได้ดีขึ้นด้วย ไม่ใช่แค่ใช้ clone
         </div>
       </div>
 
       <div class="only only-mac">
-        <p>Mac มี Git ให้อยู่แล้ว แค่ยังไม่ได้เปิดใช้ เปิดแอป <b>Terminal</b>
-           (กด <kbd>⌘</kbd> <kbd>Space</kbd> แล้วพิมพ์ Terminal) วางคำสั่งนี้แล้วกด Enter</p>
+        <p>Mac มี Git ให้อยู่แล้ว แค่ต้องเช็คว่าเปิดใช้หรือยัง</p>
+        <ol>
+          <li>กด <kbd>⌘</kbd> <kbd>Space</kbd> พร้อมกัน — จะมีช่องค้นหาเด้งกลางจอ</li>
+          <li>พิมพ์ <code>Terminal</code> แล้วกด <kbd>Enter</kbd> —
+              จะได้หน้าต่างพื้นดำ ๆ มีตัวหนังสือ นี่คือ Terminal</li>
+          <li>กดปุ่ม <b>คัดลอก</b> ที่กล่องข้างล่างนี้</li>
+          <li>คลิกในหน้าต่าง Terminal หนึ่งครั้ง กด <kbd>⌘</kbd> <kbd>V</kbd>
+              แล้วกด <kbd>Enter</kbd></li>
+        </ol>
+        <p class="where">วางในหน้าต่าง Terminal ที่เพิ่งเปิด</p>
         <div class="cmd"><pre>git --version</pre><button>คัดลอก</button></div>
         <p>ถ้าขึ้นเลขเวอร์ชัน แปลว่ามีอยู่แล้ว ผ่านข้อนี้ได้เลย ·
            ถ้ามีหน้าต่างเด้งถามให้ติดตั้ง ให้กด <b>Install</b> แล้วรอสักครู่</p>
@@ -204,6 +246,7 @@ footer{margin-top:34px;color:var(--muted);font-size:13.5px;line-height:1.7}
             <kbd>Shift</kbd> <kbd>P</kbd> — ช่องคำสั่งจะเด้งลงมากลางจอ</li>
         <li>พิมพ์ <code>Git: Clone</code> แล้วกด Enter</li>
         <li>วาง URL นี้ลงไป
+          <p class="where">วางในช่องที่ VS Code เด้งขึ้นมากลางจอ (ไม่ใช่ Terminal)</p>
           <div class="cmd"><pre>https://github.com/BKpakgard13/DAY8.git</pre><button>คัดลอก</button></div>
         </li>
         <li>เลือกโฟลเดอร์ที่จะเก็บ — แนะนำ
@@ -214,6 +257,7 @@ footer{margin-top:34px;color:var(--muted);font-size:13.5px;line-height:1.7}
 
       <p><b>แล้วสลับไป branch ที่เราทำงานกันอยู่</b> — มุมล่างซ้ายของ VS Code จะมีชื่อ
          <code>main</code> อยู่ กดที่ชื่อนั้น แล้วเลือก</p>
+      <p class="where">อันนี้ไม่ต้องวาง — ใช้ตาหาชื่อนี้ในรายการที่เด้งขึ้นมา แล้วกดเลือก</p>
       <div class="cmd"><pre>origin/claude/roasting-intelligence-analysis-19l5ve</pre><button>คัดลอก</button></div>
       <div class="note">
         งานทั้งหมดที่เราทำกันมา — เอกสาร ตัวแปลง PDF prototype — อยู่ใน branch นี้ ไม่ได้อยู่ใน <code>main</code>
@@ -261,6 +305,7 @@ footer{margin-top:34px;color:var(--muted);font-size:13.5px;line-height:1.7}
         <b>ถ้าไม่เจอแท็บ Web</b> ก็ไม่เป็นไรเลย — ผมเขียนไฟล์ <code>CLAUDE.md</code> ไว้ให้แล้ว
         Claude อ่านอัตโนมัติทุกครั้งที่เปิดโปรเจกต์นี้ ในนั้นมีบริบททั้งหมด
         ทั้งหน้างานจริง ข้อค้นพบจากข้อมูล และขั้นถัดไป · พิมพ์ประโยคนี้ได้เลย
+        <p class="where">วางในช่องพิมพ์ข้อความของแผง Claude ใน VS Code</p>
         <div class="cmd" style="margin-top:10px"><pre>อ่าน CLAUDE.md กับ docs/ ทั้งหมดก่อน แล้วสรุปให้ฟังว่าโปรเจกต์นี้ถึงไหนแล้ว</pre><button>คัดลอก</button></div>
       </div>
     </div>
@@ -280,12 +325,14 @@ footer{margin-top:34px;color:var(--muted);font-size:13.5px;line-height:1.7}
       <div class="only only-win">
         <p>Windows ต้องลง Python ก่อนจาก <code>python.org/downloads</code> —
            <b>ตอนติดตั้งอย่าลืมติ๊ก "Add python.exe to PATH"</b> ที่หน้าจอแรก แล้วค่อยรัน</p>
+        <p class="where">วางใน Terminal ที่อยู่ด้านล่างของ VS Code</p>
         <div class="cmd"><pre>py -m pip install pdfplumber</pre><button>คัดลอก</button></div>
         <p>เครื่อง Windows ไม่ต้องลง Phidget22 เพราะเครื่องคั่วต่ออยู่กับ Mac</p>
       </div>
 
       <div class="only only-mac">
         <p>Mac มี Python มาให้แล้ว วางได้เลย</p>
+        <p class="where">วางใน Terminal ที่อยู่ด้านล่างของ VS Code</p>
         <div class="cmd"><pre>python3 -m pip install pdfplumber Phidget22</pre><button>คัดลอก</button></div>
         <p>ต้องลง <b>Phidget driver ของ macOS</b> ด้วย จาก <code>phidgets.com</code> —
            ถ้าเคยลง Cropster ไว้ ส่วนใหญ่มีอยู่แล้ว</p>
@@ -303,6 +350,7 @@ footer{margin-top:34px;color:var(--muted);font-size:13.5px;line-height:1.7}
   <h3>บน Windows — งานข้อมูล Cropster</h3>
   <p>เครื่องนี้คือเครื่องที่เปิด Cropster อยู่ ใช้ save PDF ของแต่ละแบตช์
      แล้วให้ตัวแปลงจัดการทีเดียว วางไฟล์ PDF ไว้ใน <code>data/cropster-export/</code> แล้วพิมพ์</p>
+  <p class="where">วางในช่องพิมพ์ข้อความของแผง Claude</p>
   <div class="cmd"><pre>แปลง PDF ทุกไฟล์ใน data/cropster-export/ ด้วย tools/parse-cropster-pdf.py แล้วสรุปให้ดูว่าได้กี่แบตช์</pre><button>คัดลอก</button></div>
   <div class="note warn">
     ไฟล์ใน <code>data/</code> ไม่ถูกส่งขึ้น GitHub (ตั้งไว้แล้ว) เพราะ repo นี้เป็นสาธารณะ
@@ -313,6 +361,7 @@ footer{margin-top:34px;color:var(--muted);font-size:13.5px;line-height:1.7}
 <div class="card only only-mac">
   <h3>บน Mac — งานฮาร์ดแวร์</h3>
   <p>เครื่องนี้ต่อกับเครื่องคั่วผ่าน Phidget ปิด Cropster RI ก่อน (Phidget เปิดได้ทีละโปรแกรม) แล้วพิมพ์</p>
+  <p class="where">วางในช่องพิมพ์ข้อความของแผง Claude</p>
   <div class="cmd"><pre>รัน tools/phidget-scan.py ให้หน่อย แล้วช่วยดูผลว่า channel ไหนคือ BT ช่องไหนคือ ET</pre><button>คัดลอก</button></div>
   <p>ระหว่างที่มันอ่านค่า 30 วินาที ให้เป่าลมร้อนหรือกำ probe ทีละตัว
      ช่องไหนตัวเลขขยับคือ probe ตัวนั้น — เท่านี้ก็เขียนตัวอ่านค่าจริงต่อได้เลย</p>
@@ -425,8 +474,10 @@ for (const step of steps){
   step.querySelector(".tick").addEventListener("change", () => { refresh(); save(); });
 }
 
+let chosenBefore = false;
 try {
   const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+  chosenBefore = Boolean(saved.os);          /* ต้องอ่านก่อน setOS เพราะ setOS จะบันทึกทับทันที */
   if (saved.os) setOS(saved.os); else setOS(navigator.platform.startsWith("Mac") ? "mac" : "win");
   for (const id of saved.done || []){
     const step = steps.find(s => s.dataset.id === id);
@@ -436,6 +487,15 @@ try {
   setOS("win");
 }
 refresh();
+
+/* เปิดครั้งแรกให้แถบเลือกเครื่องสะดุดตา จนกว่าจะกดเลือกเอง
+   เพราะเลือกผิดแล้วจะเจอคำสั่งของอีกเครื่องแล้วงงทันที */
+if (!chosenBefore){
+  const bar = document.querySelector(".osbar");
+  bar.classList.add("hint");
+  for (const id of ["btnWin", "btnMac"])
+    document.getElementById(id).addEventListener("click", () => bar.classList.remove("hint"), { once: true });
+}
 
 /* ---- ปุ่มคัดลอก ---- */
 for (const btn of document.querySelectorAll(".cmd button")){
