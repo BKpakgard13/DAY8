@@ -49,4 +49,9 @@ DAY8/
 
 | ไฟล์ | สถานะ |
 |---|---|
-| `exportlotsfrom20250824to20260823.csv` | อ่านและวิเคราะห์แล้ว → `docs/data-model-green-lots.md` · เก็บใน `data/cropster-export/` (ไม่ commit) |
+| `exportlotsfrom20250824to20260823.csv` | วิเคราะห์แล้ว → `docs/data-model-green-lots.md` |
+| `productionReport 2026-08-18…24.pdf` | วิเคราะห์แล้ว → `docs/data-model-roast-batches.md` |
+| `PR-0272 Full export.pdf` | แปลงด้วย `tools/parse-cropster-pdf.py` → `data/roast-profiles/PR-0272.{csv,json}` |
+| ภาพหน้าจอ Roast Compare + Preferences | สรุปไว้ที่ `docs/ri-preferences-spec.md` |
+
+ทั้งหมดเก็บใน `data/cropster-export/` ซึ่งไม่ถูก commit
