@@ -174,6 +174,7 @@ class Detector:
         self.history = deque()          # (เวลาเดินเครื่อง, bt)
         self.state = "idle"
         self.charge_at = None
+        self.charge_temp = None
         self.drop_at = None
         self.min_since_charge = None
         self.min_since_drop = None
@@ -197,7 +198,8 @@ class Detector:
                     # เวลาเริ่มแบตช์คือ "ตัวอย่างสุดท้ายที่ยังอยู่ระดับก่อนเท"
                     # ไม่ใช่จุดสูงสุดในหน้าต่าง เพราะตอนรอ อุณหภูมิแกว่งด้วย noise
                     # จุดสูงสุดจึงอาจเป็นเมื่อ 30 วินาทีก่อน ทำให้ duration เพี้ยนยาว
-                    self.charge_at = max(t for t, v in recent if v >= peak_v - PLATEAU_BAND_C)
+                    plateau = [(t, v) for t, v in recent if v >= peak_v - PLATEAU_BAND_C]
+                    self.charge_at, self.charge_temp = plateau[-1]
                     self.state = "roasting"
                     self.drop_at, self.min_since_charge = None, bt
                     return "charge"
@@ -250,8 +252,16 @@ class Recorder:
 
 # ---------------------------------------------------------------- WebSocket (stdlib ล้วน)
 class WsHub:
+    """เก็บตัวอย่างของแบตช์ที่กำลังคั่วไว้ด้วย
+
+    จอที่เพิ่งต่อเข้ามากลางแบตช์ต้องได้เส้นโค้งย้อนหลังทั้งหมด ไม่งั้นจะเห็นแค่
+    ช่วงที่เหลือ — เกิดขึ้นจริงเมื่อเบราว์เซอร์ดับแล้วเปิดใหม่ หรือเปิดจอทีหลัง
+    """
+
     def __init__(self):
         self.clients = set()
+        self.batch = []            # ข้อความทุกวินาทีตั้งแต่ charge
+        self.charge_temp = None
 
     async def handle(self, reader, writer):
         try:
@@ -277,6 +287,17 @@ class WsHub:
         await writer.drain()
 
         self.clients.add(writer)
+        try:                       # ส่งสถานะปัจจุบัน + ย้อนหลังให้จอที่เพิ่งต่อ
+            writer.write(self._frame(json.dumps({
+                "type": "snapshot",
+                "state": self.batch[-1]["state"] if self.batch else "idle",
+                "charge_temp": self.charge_temp,
+                "samples": self.batch,
+            }, ensure_ascii=False)))
+            await writer.drain()
+        except (ConnectionResetError, OSError):
+            self.clients.discard(writer)
+            return
         peer = writer.get_extra_info("peername")
         print(f"  [ws] หน้าจอต่อเข้ามาแล้ว {peer}  (ตอนนี้ {len(self.clients)} จอ)")
         try:
@@ -346,13 +367,19 @@ async def run(source, hub, recorder, duration=None, quiet=False, speed=1.0):
             bucket.clear()
 
             event = detector.feed(clock, values["bt"])
+            if event == "charge":
+                hub.batch.clear()
+                hub.charge_temp = detector.charge_temp
             seq += 1
             message = {
                 "seq": seq, "ts": now_iso(), "clock_s": round(clock, 1),
                 "bt": values["bt"], "et": values["et"],
                 "state": detector.state, "roast_t": detector.roast_time(clock),
                 "event": event, "source": source.name,
+                "charge_temp": detector.charge_temp,
             }
+            if detector.state in ("roasting", "done"):
+                hub.batch.append(message)
             recorder.write({**message, "wall_clock": message["ts"]})
             await hub.broadcast(message)
 

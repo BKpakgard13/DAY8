@@ -111,6 +111,11 @@ canvas{width:100%;height:100%;display:block}
 .btn.marked{border-color:var(--ember)}
 .btn.marked .at{color:var(--ember)}
 .btns{display:flex;flex-direction:column;gap:7px}
+.evrow{display:flex;gap:6px}
+.evrow .btn{flex:1}
+.btn.clear{width:38px;flex:none;justify-content:center;padding:9px 0;font-size:13px}
+.btn.clear:hover:not(:disabled){border-color:var(--crit);color:var(--crit)}
+.btn .auto{font-size:9px;letter-spacing:.08em;color:var(--steel);margin-left:6px}
 input[type=range]{width:100%;accent-color:var(--ember)}
 .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .check{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);cursor:pointer}
@@ -142,10 +147,10 @@ footer code{font-family:"IBM Plex Mono",monospace;background:var(--panel-2);padd
     <div class="field">
       <span class="label">โปรไฟล์</span>
       <select id="profile">
-        <option value="dark"   data-kg="2.50" data-drop="221" data-color="159" data-fc="193.5">Washed · Dark · drop 221°C</option>
-        <option value="light"  data-kg="2.50" data-drop="203" data-color="158.8" data-fc="193">Washed · Light · drop 203°C</option>
-        <option value="medium" data-kg="2.50" data-drop="210" data-color="159" data-fc="194">Natural · Medium · drop 210°C</option>
-        <option value="sample" data-kg="1.25" data-drop="205" data-color="157" data-fc="192">Sample · ครึ่งแบตช์</option>
+        <option value="dark" data-sc="224"   data-kg="2.50" data-drop="221" data-color="159" data-fc="193.5">Washed · Dark · drop 221°C</option>
+        <option value="light" data-sc="223"  data-kg="2.50" data-drop="203" data-color="158.8" data-fc="193">Washed · Light · drop 203°C</option>
+        <option value="medium" data-sc="224" data-kg="2.50" data-drop="210" data-color="159" data-fc="194">Natural · Medium · drop 210°C</option>
+        <option value="sample" data-sc="222" data-kg="1.25" data-drop="205" data-color="157" data-fc="192">Sample · ครึ่งแบตช์</option>
       </select>
     </div>
 
@@ -169,6 +174,7 @@ footer code{font-family:"IBM Plex Mono",monospace;background:var(--panel-2);padd
     <div class="field" style="align-items:flex-end">
       <span class="label" id="clockLabel">เวลาแบตช์</span>
       <span class="clock" id="clock">00:00</span>
+      <span class="mono" id="restClock" style="font-size:12px;color:var(--muted)" hidden></span>
     </div>
   </header>
 
@@ -242,14 +248,42 @@ footer code{font-family:"IBM Plex Mono",monospace;background:var(--panel-2);padd
       <div class="card stack">
         <button class="btn primary" id="btnStart">เริ่มคั่ว · Charge</button>
         <div class="btns">
-          <button class="btn" id="evDry" disabled>Color change<span class="at">–</span></button>
-          <button class="btn" id="evFC"  disabled>First crack<span class="at">–</span></button>
+          <div class="evrow">
+            <button class="btn" id="evDry" disabled>Color change<span class="at">–</span></button>
+            <button class="btn clear" id="clrDry" disabled title="ลบมาร์ค Color change">✕</button>
+          </div>
+          <div class="evrow">
+            <button class="btn" id="evFC" disabled>First crack<span class="at">–</span></button>
+            <button class="btn clear" id="clrFC" disabled title="ลบมาร์ค First crack">✕</button>
+          </div>
+          <div class="evrow">
+            <button class="btn" id="evSC" disabled>Second crack<span class="at">–</span></button>
+            <button class="btn clear" id="clrSC" disabled title="ลบมาร์ค Second crack">✕</button>
+          </div>
         </div>
+        <p class="hint" id="markHint">กดปุ่มเพื่อมาร์คเอง · กด ✕ เพื่อลบมาร์คที่ผิด
+           เมื่อลบมาร์คที่เครื่องมาร์คให้ ระบบจะหยุดมาร์คอัตโนมัติของ event นั้นทั้งแบตช์</p>
         <button class="btn stop" id="btnStop" disabled>Drop · จบแบตช์</button>
         <p class="hint" id="chargeHint">ตั้ง charge temp ก่อนกดเริ่ม — ค่านี้คือตัวแปรที่ทำให้แต่ละแบตช์ไม่เหมือนกันมากที่สุด</p>
       </div>
 
       <div class="card stack">
+        <div class="field">
+          <span class="label">แหล่งข้อมูล</span>
+          <select id="source">
+            <option value="sim">ข้อมูลจำลอง (ในหน้าจอ)</option>
+            <option value="bridge">Phidget bridge</option>
+          </select>
+        </div>
+        <div id="bridgeBox" hidden>
+          <div class="row"><span class="label">สถานะ</span><span class="mono" id="bridgeState">ยังไม่ต่อ</span></div>
+          <p class="hint" style="margin:6px 0 0" id="bridgeHint">
+            รัน <code>python3 apps/bridge/phidget_bridge.py</code> ที่เครื่องซึ่งต่อ Phidget
+            แล้วกดต่อ — charge กับ drop จะถูกตรวจจับให้อัตโนมัติ
+          </p>
+          <button class="btn" id="btnConnect" style="justify-content:center;margin-top:8px">ต่อ bridge</button>
+        </div>
+        <hr class="hair">
         <div>
           <div class="row"><span class="label">แก๊ส</span><span class="mono" id="gasVal">1.0</span></div>
           <input type="range" id="gas" min="0.2" max="1.9" step="0.1" value="1.0" style="margin-top:6px">
@@ -287,7 +321,7 @@ footer code{font-family:"IBM Plex Mono",monospace;background:var(--panel-2);padd
     <div class="tablewrap">
       <table id="sessionTable">
         <thead><tr>
-          <th>Batch</th><th>Charge</th><th>Color change</th><th>First crack</th>
+          <th>Batch</th><th>Charge</th><th>Color change</th><th>First crack</th><th>Second crack</th>
           <th>Drop</th><th>Duration</th><th>Dev</th><th>DTR</th>
           <th>สาร→คั่ว</th><th>Loss</th><th>รอบห่าง</th>
         </tr></thead>
@@ -346,7 +380,7 @@ catch (e) { /* โหมดส่วนตัวหรือปิด site data 
 /* ------------------------------- state ------------------------------- */
 const S = {
   phase:"idle", t:0, bean:BEAN0, et:ET_DIP, gas:1.0, heat:0,
-  bt:[], etArr:[], ror:[], rorS:0, ev:{}, gasEvents:[],
+  bt:[], etArr:[], ror:[], rorS:0, ev:{}, evAuto:{}, autoOff:{}, gasEvents:[],
   timer:null, cool:null, drumT:null, betweenT:0, lastBetween:null,
   batchNo:273, history:[],
 };
@@ -356,33 +390,42 @@ const speed = () => Number($("speed").value);
 const prof = key => Number($("profile").selectedOptions[0].dataset[key]);
 const dropTarget = () => prof("drop");
 
+/* event ที่มาร์คได้เอง — ปุ่ม อุณหภูมิเกณฑ์ และชื่อบนกราฟ อยู่ที่เดียวกัน */
+const MARKS = {
+  dry: { btn:"evDry", clear:"clrDry", label:"Color change", prof:"color", chart:"COLOR", tone:"--dry"  },
+  fc:  { btn:"evFC",  clear:"clrFC",  label:"First crack",  prof:"fc",    chart:"FC",    tone:"--mail" },
+  sc:  { btn:"evSC",  clear:"clrSC",  label:"Second crack", prof:"sc",    chart:"SC",    tone:"--dev"  },
+};
+
 /* ------------------------------- roast loop ------------------------------- */
-function start(){
+function start(fromBridge){
+  if (S.phase === "running") return;
   clearInterval(S.cool); S.cool = null;
   const startTemp = Number($("startT").value) || 216.9;
   Object.assign(S, {
     phase:"running", t:0, bean:BEAN0, et:dipFor(startTemp), heat:startTemp - BEAN0,
-    bt:[], etArr:[], ror:[], rorS:0, ev:{charge:0}, gasEvents:[],
+    bt:[], etArr:[], ror:[], rorS:0, ev:{charge:0}, evAuto:{}, autoOff:{}, gasEvents:[],
     startTemp, greenKg: Number($("greenW").value) || 0,
     betweenUsed: S.lastBetween,
   });
   S.gas = Number($("gas").value);
   logGas(S.gas, true);
-  ["evDry","evFC"].forEach(id => {
-    $(id).disabled = false; $(id).classList.remove("marked");
-    $(id).querySelector(".at").textContent = "–";
-  });
+  for (const spec of Object.values(MARKS)) $(spec.btn).disabled = false;
+  renderMarks();
   $("btnStart").disabled = true; $("btnStop").disabled = false;
   $("clockLabel").textContent = "เวลาแบตช์";
+  $("restClock").hidden = true;
   setStatus("running", "กำลังคั่ว · " + batchId());
+  if (fromBridge) { render(); return; }      /* bridge เป็นคนป้อนตัวอย่างเอง */
   schedule(); step();
 }
 function batchId(){ return "PR-" + String(S.batchNo).padStart(4, "0"); }
 function schedule(){ clearInterval(S.timer); S.timer = setInterval(step, 1000 / speed()); }
 
-function step(){
-  const bt = S.bean + S.heat * Math.exp(-S.t / PROBE_TAU) + (Math.random() - .5) * .4;
-  S.bt.push(bt); S.etArr.push(S.et);
+/* รับหนึ่งตัวอย่างต่อวินาที — ใช้ร่วมกันทั้งโหมดจำลองและโหมดรับจาก bridge
+   ทุกอย่างตั้งแต่ RoR ลงไปจึงไม่สนใจว่าตัวเลขมาจากไหน */
+function pushSample(bt, et){
+  S.bt.push(bt); S.etArr.push(et);
 
   const w = Number($("rorMode").value), i = S.bt.length - 1;
   let raw = 0;
@@ -394,24 +437,57 @@ function step(){
   /* auto-mark ได้หลังผ่าน turning point แล้วเท่านั้น — ก่อนหน้านั้นค่าที่อ่านได้
      คือความร้อนตกค้างของ probe ไม่ใช่อุณหภูมิเมล็ดจริง */
   if ($("auto").checked && S.t > 120 && S.rorS > 0){
-    if (S.ev.dry === undefined && bt >= prof("color")) mark("dry");
-    if (S.ev.fc  === undefined && bt >= prof("fc"))    mark("fc");
+    for (const [kind, spec] of Object.entries(MARKS)){
+      const threshold = prof(spec.prof);
+      if (!S.autoOff[kind] && S.ev[kind] === undefined && threshold && bt >= threshold)
+        mark(kind, true);
+    }
   }
 
-  S.et   += (etTarget(S.gas, S.startTemp) - S.et) * 0.02;
-  S.bean += (S.et - S.bean) * K_BEAN;
   S.t++;
   render();
 }
 
-function mark(kind){
+function step(){
+  const bt = S.bean + S.heat * Math.exp(-S.t / PROBE_TAU) + (Math.random() - .5) * .4;
+  pushSample(bt, S.et);
+  S.et   += (etTarget(S.gas, S.startTemp) - S.et) * 0.02;
+  S.bean += (S.et - S.bean) * K_BEAN;
+}
+
+function mark(kind, auto){
   if (S.phase !== "running" || S.ev[kind] !== undefined) return;
   const idx = Math.max(0, S.bt.length - 1);
   S.ev[kind] = idx;
-  const btn = kind === "dry" ? $("evDry") : $("evFC");
-  btn.classList.add("marked");
-  btn.querySelector(".at").textContent = mmss(idx) + " · " + (S.bt[idx] ?? 0).toFixed(1) + "°";
+  S.evAuto[kind] = Boolean(auto);
+  renderMark(kind);
+  render();
 }
+
+/* ลบมาร์คที่ผิด — แล้ว **หยุดมาร์คอัตโนมัติของ event นั้นทั้งแบตช์**
+   เพราะถ้าคนลบเพราะเห็นว่าปฏิกิริยายังไม่พอ อุณหภูมิยังเกินเกณฑ์อยู่
+   ถ้าไม่ปิดไว้ ระบบจะมาร์คซ้ำทันทีในวินาทีถัดไป แล้วลบเท่าไหร่ก็ไม่หาย */
+function clearMark(kind){
+  if (S.ev[kind] === undefined) return;
+  delete S.ev[kind];
+  delete S.evAuto[kind];
+  S.autoOff[kind] = true;
+  renderMark(kind);
+  render();
+}
+
+function renderMark(kind){
+  const spec = MARKS[kind], btn = $(spec.btn), idx = S.ev[kind];
+  const marked = idx !== undefined;
+  btn.classList.toggle("marked", marked);
+  btn.querySelector(".at").innerHTML = marked
+    ? `${mmss(idx)} · ${(S.bt[idx] ?? 0).toFixed(1)}°` +
+      (S.evAuto[kind] ? '<span class="auto">AUTO</span>' : "")
+    : (S.autoOff[kind] ? "ปิด auto แล้ว" : "–");
+  $(spec.clear).disabled = !marked || S.phase !== "running";
+}
+
+function renderMarks(){ for (const kind of Object.keys(MARKS)) renderMark(kind); }
 
 function logGas(value, atCharge){
   if (S.phase !== "running" && !atCharge) return;
@@ -445,14 +521,16 @@ function stop(){
   S.phase = "done";
   S.ev.drop = S.t - 1;
   $("btnStop").disabled = true; $("btnStop").classList.remove("ready");
-  ["evDry","evFC"].forEach(id => $(id).disabled = true);
+  for (const spec of Object.values(MARKS)) $(spec.btn).disabled = true;
+  renderMarks();
   recordBatch();
   S.batchNo++;
   S.drumT = S.bt[S.ev.drop];
   S.betweenT = 0;
   S.phase = "cooling";
   $("btnStart").disabled = false;
-  $("clockLabel").textContent = "พักระหว่างแบตช์";
+  $("clockLabel").textContent = "เวลาแบตช์ (จบแล้ว)";
+  $("restClock").hidden = false;
   setStatus("cooling", "พักดรัม");
   S.cool = setInterval(coolStep, 1000 / speed());
   render();
@@ -465,7 +543,7 @@ function coolStep(){
   S.drumT += (DRUM_IDLE - S.drumT) * DRUM_COOL;
   S.lastBetween = S.betweenT;
   $("startT").value = S.drumT.toFixed(1);
-  $("clock").textContent = mmss(S.betweenT);
+  $("restClock").textContent = "พักมาแล้ว " + mmss(S.betweenT);
   $("chargeHint").innerHTML =
     `ดรัมเย็นลงเหลือ <b>${S.drumT.toFixed(1)}°C</b> · พักมาแล้ว ${mmss(S.betweenT)}<br>` +
     `ยิ่งพักนาน charge ยิ่งเย็น แบตช์ถัดไปจะยืดออก`;
@@ -477,7 +555,9 @@ function setStatus(state, text){ $("status").dataset.state = state; $("statusTex
 function render(){
   const i = S.bt.length - 1;
   const bt = S.bt[i], et = S.etArr[i], ror = S.ror[i];
+  /* เวลาแบตช์หยุดที่วินาทีที่ drop แล้วค้างไว้ ตัวจับเวลาพักไปอยู่บรรทัดล่างแยกกัน */
   if (S.phase === "running") $("clock").textContent = mmss(Math.max(0, S.t - 1));
+  else if (S.ev.drop !== undefined) $("clock").textContent = mmss(S.ev.drop);
   $("vBT").innerHTML  = (i < 0 ? "—" : bt.toFixed(1))  + '<span class="unit">°C</span>';
   $("vROR").innerHTML = (i < 0 ? "—" : ror.toFixed(1)) + '<span class="unit">°C/min</span>';
   $("vET").innerHTML  = (i < 0 ? "—" : et.toFixed(0))  + '<span class="unit">°C</span>';
@@ -582,7 +662,9 @@ function draw(){
 
   ctx.restore();
 
-  for (const [key, lbl, tone] of [["dry","COLOR",css("--dry")],["fc","FC",css("--mail")],["drop","DROP",css("--dev")]]){
+  const markers = Object.entries(MARKS).map(([k, m]) => [k, m.chart, css(m.tone)]);
+  markers.push(["drop", "DROP", css("--crit")]);
+  for (const [key, lbl, tone] of markers){
     if (S.ev[key] === undefined) continue;
     const x = X(S.ev[key]);
     ctx.strokeStyle = tone; ctx.lineWidth = 1; ctx.setLineDash([3,3]);
@@ -612,7 +694,7 @@ function recordBatch(){
     bt: S.bt.slice(0, end + 1), ev: { ...S.ev },
     startTemp: S.startTemp, endTemp: S.bt[end],
     duration: end, dev: p.dev, dtr: p.dev / p.total * 100,
-    colorChange: at(S.ev.dry), firstCrack: at(S.ev.fc),
+    colorChange: at(S.ev.dry), firstCrack: at(S.ev.fc), secondCrack: at(S.ev.sc),
     greenKg: S.greenKg, roastedKg: null, between: S.betweenUsed,
     gasEvents: S.gasEvents.slice(),
   };
@@ -631,6 +713,7 @@ function renderSession(){
       <td>${b.startTemp.toFixed(1)}°</td>
       <td>${mark(b.colorChange)}</td>
       <td>${mark(b.firstCrack)}</td>
+      <td>${mark(b.secondCrack)}</td>
       <td>${b.endTemp.toFixed(1)}°</td>
       <td>${mmss(b.duration)}</td>
       <td>${mmss(b.dev)}</td>
@@ -673,11 +756,84 @@ function updateTotals(){
   $("sessionTotals").textContent = parts.join("  ·  ");
 }
 
+/* ------------------------------- Phidget bridge ------------------------------- */
+/* bridge ส่งมาวินาทีละครั้งเป็น {bt, et, state, event}
+   charge/drop ตรวจจับที่ฝั่ง bridge ด้วยเกณฑ์เดียวกับ RI5 หน้าจอแค่ทำตาม */
+const BRIDGE_URL = "ws://127.0.0.1:8765";
+let bridgeSocket = null;
+
+function setBridgeState(text, tone){
+  $("bridgeState").textContent = text;
+  $("bridgeState").style.color = tone || "";
+}
+
+function bridgeMode(){ return $("source").value === "bridge"; }
+
+function connectBridge(){
+  if (bridgeSocket) { bridgeSocket.close(); bridgeSocket = null; }
+  setBridgeState("กำลังต่อ…");
+  let socket;
+  try { socket = new WebSocket(BRIDGE_URL); }
+  catch (e) { setBridgeState("ต่อไม่ได้", "var(--crit)"); return; }
+  bridgeSocket = socket;
+
+  socket.onopen = () => setBridgeState("ต่อแล้ว · รอ charge", "var(--good)");
+  socket.onclose = () => {
+    if (bridgeSocket === socket) { bridgeSocket = null; setBridgeState("หลุด", "var(--crit)"); }
+  };
+  socket.onerror = () => setBridgeState("ต่อไม่ได้ — bridge รันอยู่ไหม", "var(--crit)");
+
+  socket.onmessage = ev => {
+    let m;
+    try { m = JSON.parse(ev.data); } catch (e) { return; }
+
+    /* ต่อกลางแบตช์ — bridge ส่งย้อนหลังมาให้ทั้งหมด วาดกลับให้ครบก่อน */
+    if (m.type === "snapshot"){
+      if (m.state === "roasting" && m.samples && m.samples.length){
+        if (m.charge_temp != null) $("startT").value = m.charge_temp.toFixed(1);
+        start(true);
+        for (const sample of m.samples)
+          if (sample.bt != null) pushSample(sample.bt, sample.et ?? 0);
+        setBridgeState("กำลังคั่ว · ต่อกลางแบตช์", "var(--ember)");
+      }
+      return;
+    }
+
+    if (m.state === "idle" && m.bt != null) S.chargeCandidate = m.bt;
+
+    if (m.event === "charge"){
+      const charge = m.charge_temp ?? S.chargeCandidate;
+      if (charge != null) $("startT").value = charge.toFixed(1);
+      start(true);
+      setBridgeState("กำลังคั่ว", "var(--ember)");
+    }
+
+    if (S.phase === "running" && m.bt != null) pushSample(m.bt, m.et ?? 0);
+
+    if (m.event === "drop"){
+      stop();
+      setBridgeState("จบแบตช์ · รอแบตช์ถัดไป", "var(--good)");
+    }
+  };
+}
+
+function applySourceMode(){
+  const live = bridgeMode();
+  $("bridgeBox").hidden = !live;
+  $("btnStart").disabled = live || S.phase === "running";
+  $("btnStart").textContent = live ? "bridge ตรวจจับให้อัตโนมัติ" : "เริ่มคั่ว · Charge";
+  if (!live && bridgeSocket) { bridgeSocket.close(); bridgeSocket = null; setBridgeState("ยังไม่ต่อ"); }
+}
+
 /* ------------------------------- wiring ------------------------------- */
-$("btnStart").addEventListener("click", start);
+$("source").addEventListener("change", applySourceMode);
+$("btnConnect").addEventListener("click", connectBridge);
+$("btnStart").addEventListener("click", () => start(false));
 $("btnStop").addEventListener("click", requestStop);
-$("evDry").addEventListener("click", () => mark("dry"));
-$("evFC").addEventListener("click",  () => mark("fc"));
+for (const [kind, spec] of Object.entries(MARKS)){
+  $(spec.btn).addEventListener("click", () => mark(kind, false));
+  $(spec.clear).addEventListener("click", () => clearMark(kind));
+}
 $("profile").addEventListener("change", e => {
   const opt = e.target.selectedOptions[0];
   if (S.phase !== "running") $("greenW").value = opt.dataset.kg;
@@ -707,6 +863,8 @@ $("cmp").addEventListener("change", e => { $("cmpLegend").hidden = !e.target.che
 window.addEventListener("resize", draw);
 
 $("cmpLegend").hidden = !$("cmp").checked;
+applySourceMode();
+renderMarks();
 renderSession();
 render();
 </script>
