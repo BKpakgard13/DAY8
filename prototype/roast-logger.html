@@ -120,6 +120,8 @@ select,input[type=number]{font:inherit;background:var(--panel-2);color:var(--ink
 .erow .tag{font-family:"IBM Plex Mono",monospace;font-size:9px;letter-spacing:.08em;color:var(--steel)}
 .erow .when{font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--muted)}
 .erow .acts{display:flex;gap:6px;margin-top:8px}
+.erow .acts input{min-height:38px;padding:0 9px;border-radius:8px;background:var(--panel);
+  border:1px solid var(--line);color:var(--ink);font-family:"IBM Plex Mono",monospace;font-size:13px}
 .erow .acts button{min-height:38px;min-width:38px;flex:0 0 auto;padding:0 11px;border-radius:8px;
   background:var(--panel);border:1px solid var(--line);color:var(--ink);cursor:pointer;
   font-family:"IBM Plex Mono",monospace;font-size:13px}
@@ -449,7 +451,6 @@ const S = {
   timer:null, cool:null, drumT:null, betweenT:0, lastBetween:null,
   batchNo:273, history:[],
 };
-let chartMap = null;          /* mapping ล่าสุดของกราฟ ใช้แปลงพิกัดที่แตะเป็นวินาที */
 const $ = id => document.getElementById(id);
 const mmss = s => String(Math.floor(s/60)).padStart(2,"0") + ":" + String(Math.round(s%60)).padStart(2,"0");
 const speed = () => Number($("speed").value);
@@ -699,38 +700,88 @@ function updateMod(){
 /* ------------------------------- chart ------------------------------- */
 const cv = $("chart"), ctx = cv.getContext("2d");
 const PAD = {l:42, r:46, t:14, b:26};
-const T_MIN = 60, T_MAX = 240, R_MIN = -15, R_MAX = 25;
+const BAND_H = 46;                 /* แถบล่างสำหรับแก๊สกับลม แยกสเกลของตัวเอง */
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
+/* แกนกราฟปรับตามข้อมูลเอง — ขยายทันทีเมื่อข้อมูลจะหลุดกรอบ แต่ย่อกลับช้า ๆ
+   ถ้าย่อเร็วเท่ากับขยาย กราฟจะเต้นตลอดเวลาจนอ่านไม่ออก */
+const axis = { tMin: 60, tMax: 240, rMin: -15, rMax: 25 };
+const SHRINK = 0.06;
+
+function niceRange(values, pad, floor, minSpan){
+  const clean = values.filter(Number.isFinite);
+  if (!clean.length) return null;
+  let lo = Math.min(...clean) - pad, hi = Math.max(...clean) + pad;
+  if (floor !== null && lo < floor) lo = floor;
+  if (hi - lo < minSpan){ const mid = (lo + hi) / 2; lo = mid - minSpan / 2; hi = mid + minSpan / 2; }
+  return [Math.floor(lo / 10) * 10, Math.ceil(hi / 10) * 10];
+}
+
+function rorStart(){
+  for (let i = 20; i < S.ror.length; i++) if (S.ror[i] > 0) return i;
+  return Math.min(30, S.ror.length);
+}
+
+function fitAxes(){
+  const temps = [...S.bt, ...S.etArr];
+  if ($("cmp").checked) for (const b of S.history) temps.push(...b.bt);
+  if (reference.length) temps.push(...reference);
+  const t = niceRange(temps, 12, 0, 80);
+
+  /* RoR ช่วง charge ดิ่งถึง −150 เพราะ probe คายความร้อนลงหา turning point
+     ถ้าเอามาคิดด้วย ช่วงที่ใช้งานจริงจะถูกบีบจนอ่านไม่ออก — เริ่มนับหลังผ่าน
+     turning point คือจุดแรกที่ RoR กลับเป็นบวก (Cropster ก็ตัดช่วงนี้ทิ้งเหมือนกัน) */
+  const from = rorStart();
+  const r = niceRange(S.ror.slice(from), 4, -20, 20);
+
+  for (const [key, target] of [["tMin", t && t[0]], ["tMax", t && t[1]],
+                               ["rMin", r && r[0]], ["rMax", r && r[1]]]){
+    if (target === null || target === undefined) continue;
+    const grows = key.endsWith("Max") ? target > axis[key] : target < axis[key];
+    axis[key] = grows ? target : axis[key] + (target - axis[key]) * SHRINK;
+  }
+}
+
+let chartMap = null;          /* mapping ล่าสุดของกราฟ ใช้แปลงพิกัดที่แตะเป็นวินาที */
 function draw(){
   const dpr = window.devicePixelRatio || 1;
   const W = cv.clientWidth, H = cv.clientHeight;
   cv.width = W * dpr; cv.height = H * dpr;
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.clearRect(0,0,W,H);
+  fitAxes();
 
-  const pw = W - PAD.l - PAD.r, ph = H - PAD.t - PAD.b;
+  const pw = W - PAD.l - PAD.r;
+  const ph = H - PAD.t - PAD.b - BAND_H;          /* พื้นที่อุณหภูมิ */
+  const bandTop = PAD.t + ph + 10;
   const longest = Math.max(S.t, ...S.history.map(b => b.bt.length));
   const span = Math.max(900, Math.ceil((longest + 60) / 60) * 60);
-  const X  = t => PAD.l + t / span * pw;
-  chartMap = { span, pw, left: PAD.l };
-  const Y  = v => PAD.t + ph - (v - T_MIN) / (T_MAX - T_MIN) * ph;
-  const YR = v => PAD.t + ph - (v - R_MIN) / (R_MAX - R_MIN) * ph;
 
+  const X  = t => PAD.l + t / span * pw;
+  const Y  = v => PAD.t + ph - (v - axis.tMin) / (axis.tMax - axis.tMin) * ph;
+  const YR = v => PAD.t + ph - (v - axis.rMin) / (axis.rMax - axis.rMin) * ph;
+  chartMap = { span, pw, left: PAD.l };
+
+  const line = css("--line"), muted = css("--muted");
   ctx.font = '10px "IBM Plex Mono", monospace';
-  ctx.strokeStyle = css("--line"); ctx.lineWidth = 1; ctx.fillStyle = css("--muted");
-  for (let v = T_MIN; v <= T_MAX; v += 30){
+  ctx.strokeStyle = line; ctx.lineWidth = 1; ctx.fillStyle = muted;
+
+  const tickStep = v => Math.max(10, Math.ceil(v / 6 / 10) * 10);
+  const tStep = tickStep(axis.tMax - axis.tMin);
+  for (let v = Math.ceil(axis.tMin / tStep) * tStep; v <= axis.tMax; v += tStep){
     ctx.beginPath(); ctx.moveTo(PAD.l, Y(v)+.5); ctx.lineTo(PAD.l+pw, Y(v)+.5); ctx.stroke();
-    ctx.textAlign = "right"; ctx.fillText(v, PAD.l - 7, Y(v) + 3);
+    ctx.textAlign = "right"; ctx.fillText(Math.round(v), PAD.l - 7, Y(v) + 3);
   }
-  for (let v = R_MIN; v <= R_MAX; v += 10){ ctx.textAlign = "left"; ctx.fillText(v, PAD.l+pw+7, YR(v)+3); }
+  const rStep = tickStep(axis.rMax - axis.rMin);
+  for (let v = Math.ceil(axis.rMin / rStep) * rStep; v <= axis.rMax; v += rStep){
+    ctx.textAlign = "left"; ctx.fillText(Math.round(v), PAD.l+pw+7, YR(v)+3);
+  }
   for (let t = 0; t <= span; t += 60){
     ctx.beginPath(); ctx.moveTo(X(t)+.5, PAD.t); ctx.lineTo(X(t)+.5, PAD.t+ph); ctx.stroke();
     ctx.textAlign = "center"; ctx.fillText(t/60, X(t), PAD.t + ph + 15);
   }
 
   ctx.save(); ctx.beginPath(); ctx.rect(PAD.l, PAD.t, pw, ph); ctx.clip();
-
   const plot = (arr, color, width, mapY, from = 0, alpha = 1) => {
     if (arr.length - from < 2) return;
     ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = width;
@@ -742,14 +793,11 @@ function draw(){
     }
     ctx.stroke(); ctx.globalAlpha = 1;
   };
-
-  if ($("cmp").checked)
-    S.history.forEach(b => plot(b.bt, b.color, 1.25, Y, 0, .55));
+  if ($("cmp").checked) S.history.forEach(b => plot(b.bt, b.color, 1.25, Y, 0, .55));
   plot(reference, css("--ref"), 1.5, Y);
   plot(S.etArr,   css("--steel"), 1.5, Y);
-  plot(S.ror,     css("--brass"), 1.5, YR, 30);
+  plot(S.ror,     css("--brass"), 1.5, YR, rorStart());
   plot(S.bt,      css("--ember"), 2.5, Y);
-
   ctx.restore();
 
   const markers = Object.entries(MARKS).map(([k, m]) => [k, m.chart, css(m.tone)]);
@@ -758,24 +806,43 @@ function draw(){
     if (S.ev[key] === undefined) continue;
     const x = X(S.ev[key]);
     ctx.strokeStyle = tone; ctx.lineWidth = 1; ctx.setLineDash([3,3]);
-    ctx.beginPath(); ctx.moveTo(x+.5, PAD.t); ctx.lineTo(x+.5, PAD.t+ph); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x+.5, PAD.t); ctx.lineTo(x+.5, PAD.t + ph + BAND_H); ctx.stroke();
     ctx.setLineDash([]); ctx.fillStyle = tone; ctx.textAlign = "left";
     ctx.fillText(lbl, x + 4, PAD.t + 10);
   }
-  ctx.textAlign = "center";
-  for (const entry of S.logs){
-    const spec = VALUE_KINDS[entry.kind];
-    const row = entry.kind === "gas" ? 0 : 1;
-    const y = PAD.t + ph - 8 - row * 15;
-    ctx.fillStyle = css(spec.tone);
-    ctx.fillRect(X(entry.t) - .5, y, 1, 8);
-    ctx.fillText(entry.value + spec.unit, X(entry.t), y - 3);
-  }
+
   if (S.bt.length){
     const t = S.bt.length - 1;
     ctx.fillStyle = css("--ember");
     ctx.beginPath(); ctx.arc(X(t), Y(S.bt[t]), 3.5, 0, Math.PI*2); ctx.fill();
   }
+
+  /* แถบแก๊ส/ลม — สเกลของตัวเองในกรอบล่าง จึงไม่มีทางหลุดกราฟไม่ว่าค่าจะสูงแค่ไหน */
+  ctx.strokeStyle = line;
+  ctx.beginPath(); ctx.moveTo(PAD.l, bandTop - 5.5); ctx.lineTo(PAD.l + pw, bandTop - 5.5); ctx.stroke();
+  const bandH = BAND_H - 12;
+  for (const [kind, spec] of Object.entries(VALUE_KINDS)){
+    const entries = S.logs.filter(l => l.kind === kind);
+    if (!entries.length) continue;
+    const hi = Math.max(spec.presets[spec.presets.length - 1], ...entries.map(e => e.value));
+    const YB = v => bandTop + bandH - (v / (hi * 1.15)) * bandH;
+    const tone = css(spec.tone);
+    ctx.strokeStyle = tone; ctx.lineWidth = 1.5; ctx.beginPath();
+    let prevY = null;
+    for (const e of entries){
+      const y = YB(e.value);
+      if (prevY === null) ctx.moveTo(X(e.t), y);
+      else { ctx.lineTo(X(e.t), prevY); ctx.lineTo(X(e.t), y); }
+      prevY = y;
+    }
+    ctx.lineTo(X(Math.max(0, S.bt.length - 1)), prevY);
+    ctx.stroke();
+    ctx.fillStyle = tone; ctx.textAlign = "left"; ctx.font = '9px "IBM Plex Mono", monospace';
+    for (const e of entries) ctx.fillText(e.value + spec.unit, X(e.t) + 3, YB(e.value) - 3);
+  }
+  ctx.font = '10px "IBM Plex Mono", monospace';
+  ctx.fillStyle = muted; ctx.textAlign = "right";
+  ctx.fillText("แก๊ส/ลม", PAD.l - 7, bandTop + bandH);
 }
 
 /* ------------------------------- session log ------------------------------- */
@@ -886,8 +953,8 @@ function closePop(){ $("pop").hidden = true; }
 function chartTapped(ev){
   if (!chartMap || !S.bt.length) return;
   const box = $("chart").getBoundingClientRect();
-  const t = Math.round((ev.clientX - box.left - chartMap.left) / chartMap.pw * chartMap.span);
-  if (t < 0 || t > S.bt.length - 1) return;
+  const raw = Math.round((ev.clientX - box.left - chartMap.left) / chartMap.pw * chartMap.span);
+  const t = Math.max(0, Math.min(S.bt.length - 1, raw));   /* แตะตรงไหนก็ได้ นอกช่วงให้หนีบเข้ามา */
   openPop(ev.clientX, ev.clientY, t);
 }
 
@@ -901,9 +968,15 @@ function allEvents(){
     out.push({ id: "drop", group: "drop", label: "Drop", t: S.ev.drop });
   S.logs.forEach((l, i) => out.push({
     id: i, group: "value", kind: l.kind, label: VALUE_KINDS[l.kind].label,
-    t: l.t, value: l.value + VALUE_KINDS[l.kind].unit,
+    t: l.t, raw: l.value, value: l.value + VALUE_KINDS[l.kind].unit,
   }));
   return out.sort((a, b) => a.t - b.t);
+}
+
+function setValue(item, value){
+  if (!Number.isFinite(value) || item.group !== "value") return;
+  S.logs[item.id].value = value;
+  renderCurrent(); renderDrawer(); render();
 }
 
 function shiftEvent(item, delta){
@@ -931,6 +1004,14 @@ function renderDrawer(){
         ${item.auto ? '<span class="tag">AUTO</span>' : ""}
         <span class="when">${mmss(item.t)}${S.bt[item.t] !== undefined ? " · " + S.bt[item.t].toFixed(1) + "°" : ""}</span>
       </div>
+      ${item.group === "value" ? `
+      <div class="acts">
+        <button data-vstep="${-VALUE_KINDS[item.kind].step}">−</button>
+        <input type="number" data-val="1" step="${VALUE_KINDS[item.kind].step}"
+               inputmode="decimal" value="${item.raw}" style="width:76px">
+        <button data-vstep="${VALUE_KINDS[item.kind].step}">+</button>
+        <span class="when" style="margin-left:auto">${VALUE_KINDS[item.kind].unit || ""}</span>
+      </div>` : ""}
       <div class="acts">
         <button data-shift="-5">−5s</button>
         <button data-shift="-1">−1s</button>
@@ -947,6 +1028,15 @@ function renderDrawer(){
       btn.addEventListener("click", () => shiftEvent(item, Number(btn.dataset.shift)));
     const del = row.querySelector("[data-del]");
     if (del) del.addEventListener("click", () => removeEvent(item));
+    const input = row.querySelector("[data-val]");
+    if (input){
+      const commit = () => setValue(item, parseFloat(input.value));
+      input.addEventListener("change", commit);
+      input.addEventListener("keydown", ev => { if (ev.key === "Enter") commit(); });
+      for (const btn of row.querySelectorAll("[data-vstep]"))
+        btn.addEventListener("click", () =>
+          setValue(item, Math.round((item.raw + Number(btn.dataset.vstep)) * 100) / 100));
+    }
   }
 }
 
