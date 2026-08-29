@@ -29,6 +29,7 @@ docs/    cropster-ri-analysis.md      ภาพรวม Cropster + ความ
          data-model-green-lots.md     schema สต็อกกาแฟสาร (จาก lots export)
          data-model-roast-batches.md  schema การคั่ว + ข้อค้นพบจากข้อมูลจริง
          ri-preferences-spec.md       Preferences ทั้ง 11 หน้า + ตัดสินใจทำ/ไม่ทำ
+         ri5-machine-config.md        ค่าที่ตั้งจริงใน RI5 ครบแล้ว: BT=ch0 ET=ch1 · type K · offset 0 ทั้งคู่
 tools/   parse-cropster-pdf.py        Cropster full-export PDF -> CSV + JSON (ทดสอบผ่าน 24/24 แถว)
          phidget-scan.py              สแกน Phidget บน Mac หา channel BT/ET  ** ยังไม่ได้รัน **
 prototype/roast-logger.html           หน้าจอคั่วทำงานได้ ใช้ข้อมูลจำลอง
@@ -70,7 +71,8 @@ open prototype/roast-logger.html
 ถ้าแก้ค่าพวกนี้ ต้องเช็คกลับกับตารางในท้าย `docs/data-model-roast-batches.md`
 
 ## ขั้นถัดไป (ตามลำดับ)
-1. รัน `tools/phidget-scan.py` → รู้ว่า channel ไหนคือ BT / ET
+1. ~~หา channel BT/ET~~ **ได้จาก RI5 แล้ว: ch0=BT ch1=ET type K offset 0** —
+   `phidget-scan.py` เหลือไว้รันตอนต่อเครื่องจริงเพื่อยืนยัน + เก็บ serial
 2. เขียน **phidget bridge** — อ่าน ~8 Hz ลดเหลือ 1 Hz ส่งเข้า UI ผ่าน WebSocket
    ต้องแยก process จาก UI และเขียน log ลงไฟล์ทุกวินาที (UI ค้าง ข้อมูลต้องไม่หาย)
 3. เสียบ bridge แทนข้อมูลจำลองใน prototype
@@ -79,8 +81,9 @@ open prototype/roast-logger.html
 6. สต็อกกาแฟสาร + ตัดสต็อกอัตโนมัติ + รายงานต้นทุน
 
 ## ยังค้างจากทีม
-- ผล `phidget-scan.py`
+- ผล `phidget-scan.py` (ตอนต่อเครื่องจริง — เพื่อยืนยัน mapping + เก็บ serial)
 - full export อีก 5–10 แบตช์ (คนละโปรไฟล์ยิ่งดี)
 - วันที่จะยกเลิก Cropster = deadline ของงาน migration
-- ค่า offset ที่ตั้งไว้ใน RI ตอนนี้ (ไม่มีอันนี้ เทียบข้อมูลเก่าไม่ได้)
+- ~~ค่า offset ใน RI~~ **ได้แล้ว: offset 0 ทั้ง BT/ET** (docs/ri5-machine-config.md)
+  → เทียบตัวเลขเก่า-ใหม่ได้ตรง ๆ ไม่ต้องชดเชย
 - ไฟล์สต็อกที่จดอยู่ตอนนี้ (Excel / Sheets)
