@@ -32,8 +32,12 @@ docs/    cropster-ri-analysis.md      ภาพรวม Cropster + ความ
          ri5-machine-config.md        ค่าที่ตั้งจริงใน RI5 ครบแล้ว: BT=ch0 ET=ch1 · type K · offset 0 ทั้งคู่
 tools/   parse-cropster-pdf.py        Cropster full-export PDF -> CSV + JSON (ทดสอบผ่าน 24/24 แถว)
          phidget-scan.py              สแกน Phidget บน Mac หา channel BT/ET  ** ยังไม่ได้รัน **
-prototype/roast-logger.html           หน้าจอคั่วทำงานได้ ใช้ข้อมูลจำลอง
-data/    (gitignore) ไฟล์จาก Cropster + ผลแปลง
+         ri-survey.py                 สำรวจไฟล์ตั้งค่าของ RI ในเครื่อง (อ่านอย่างเดียว)
+apps/    bridge/phidget_bridge.py     อ่าน Phidget -> WebSocket + CSV ทุกวินาที · มี --simulate
+prototype/roast-logger.html           หน้าจอคั่ว ต่อ bridge ได้แล้ว
+docs/    roast-day-runbook.md         ⭐ ขั้นตอนวันไปคั่วจริง
+         ui-feedback.md               feedback หน้าจอ 2 รอบ + ที่แก้ไปแล้ว
+data/    (gitignore) ไฟล์จาก Cropster · ผลแปลง · roast-logs/ จาก bridge
 ```
 
 ## ข้อค้นพบสำคัญจากข้อมูลจริง (อย่าลืมเวลาออกแบบ)
@@ -71,17 +75,27 @@ open prototype/roast-logger.html
 ถ้าแก้ค่าพวกนี้ ต้องเช็คกลับกับตารางในท้าย `docs/data-model-roast-batches.md`
 
 ## ขั้นถัดไป (ตามลำดับ)
-1. ~~หา channel BT/ET~~ **ได้จาก RI5 แล้ว: ch0=BT ch1=ET type K offset 0** —
-   `phidget-scan.py` เหลือไว้รันตอนต่อเครื่องจริงเพื่อยืนยัน + เก็บ serial
-2. เขียน **phidget bridge** — อ่าน ~8 Hz ลดเหลือ 1 Hz ส่งเข้า UI ผ่าน WebSocket
-   ต้องแยก process จาก UI และเขียน log ลงไฟล์ทุกวินาที (UI ค้าง ข้อมูลต้องไม่หาย)
-3. เสียบ bridge แทนข้อมูลจำลองใน prototype
-4. เก็บลง SQLite ในเครื่อง (offline-first) + หน้าประวัติแบตช์
-5. Import ประวัติเก่าจาก Cropster ด้วย `parse-cropster-pdf.py`
-6. สต็อกกาแฟสาร + ตัดสต็อกอัตโนมัติ + รายงานต้นทุน
+1. ~~หา channel BT/ET~~ **ได้แล้ว: ch0=BT ch1=ET type K offset 0** (จาก RI5)
+2. ~~เขียน phidget bridge~~ **เสร็จแล้ว** `apps/bridge/phidget_bridge.py`
+   ทดสอบครบด้วย `--simulate` + เบราว์เซอร์จริง แต่ **ยังไม่เคยเจอฮาร์ดแวร์**
+3. ~~เสียบ bridge เข้าหน้าจอ~~ **เสร็จแล้ว** — charge/drop มาจาก bridge · ต่อกลางแบตช์ได้
+4. 🔴 **ทดสอบกับ Phidget จริงที่โรงคั่ว** ← อยู่ตรงนี้ ดู `docs/roast-day-runbook.md`
+5. เก็บลง SQLite ในเครื่อง (offline-first) + หน้าประวัติแบตช์
+6. Import ประวัติเก่าจาก Cropster ด้วย `parse-cropster-pdf.py`
+7. สต็อกกาแฟสาร + ตัดสต็อกอัตโนมัติ + รายงานต้นทุน
+
+## bridge ทำงานยังไง (สรุปสั้น)
+- อ่าน channel 0 = BT · channel 1 = ET · type K · 8 Hz เฉลี่ยเหลือ 1 Hz
+- เขียน CSV ลง `data/roast-logs/` **ทุกวินาทีแล้ว flush ทันที** — UI ดับข้อมูลไม่หาย
+- ส่ง WebSocket ที่ `ws://127.0.0.1:8765` (stdlib ล้วน ไม่ต้องลงไลบรารีเพิ่ม)
+- ตรวจจับเองด้วยเกณฑ์เดียวกับ RI5: **charge = BT ตก 7°C ใน 30 วิ · drop = ตก 3°C ใน 5 วิ**
+  - drop จะเริ่มเฝ้าก็ต่อเมื่อ BT ไต่ขึ้นจาก turning point แล้ว 20°C
+    (ไม่งั้นจะดังทันทีหลัง charge เพราะช่วงดิ่งตกเกิน 3°C ตลอด)
+  - charge ยึด "ตัวอย่างสุดท้ายที่ยังอยู่ระดับก่อนเท" ไม่ใช่จุดสูงสุดในหน้าต่าง
+- จอที่ต่อกลางแบตช์จะได้ snapshot ย้อนหลังทั้งแบตช์
 
 ## ยังค้างจากทีม
-- ผล `phidget-scan.py` (ตอนต่อเครื่องจริง — เพื่อยืนยัน mapping + เก็บ serial)
+- ผล `phidget-scan.py` (ตอนต่อเครื่องจริง — เพื่อยืนยัน mapping + **เก็บ serial**)
 - full export อีก 5–10 แบตช์ (คนละโปรไฟล์ยิ่งดี)
 - วันที่จะยกเลิก Cropster = deadline ของงาน migration
 - ~~ค่า offset ใน RI~~ **ได้แล้ว: offset 0 ทั้ง BT/ET** (docs/ri5-machine-config.md)
